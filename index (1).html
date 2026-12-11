@@ -2323,6 +2323,107 @@
     selectedGiftId = button.dataset.giftId;
     renderGiftStore();
   });
+  document.getElementById('redeemGiveawayCodeBtn').addEventListener('click', async () => {
+    const button = document.getElementById('redeemGiveawayCodeBtn');
+    const status = document.getElementById('giveawayRedeemStatus');
+    const input = document.getElementById('giveawayCodeInput');
+    const code = input.value.toUpperCase().replace(/\s+/g, '');
+    if (!/^KOB-[A-HJ-NP-Z2-9]{5}(?:-[A-HJ-NP-Z2-9]{5}){3}$/.test(code)) {
+      status.textContent = 'Неверный формат. Пример: KOB-XXXXX-XXXXX-XXXXX-XXXXX.';
+      return;
+    }
+    if (verifiedOwnPremium) {
+      status.textContent = 'У этого аккаунта Premium уже активирован.';
+      return;
+    }
+    button.disabled = true;
+    button.textContent = 'Проверяем код…';
+    status.textContent = 'Проверяем, свободен ли код. Побеждает первый успешный запрос.';
+    try {
+      const result = await callKobCloudFunction('redeem-giveaway-code', {
+        code,
+        accountId: state.user.accountId,
+        username: state.user.username,
+        claimKey: premiumClaimKey
+      });
+      if (result.ok && result.premium === true) {
+        verifiedOwnPremium = true;
+        state.user.premium = true;
+        verifiedPremiumUsernames.add(state.user.username);
+        saveState();
+        renderAll();
+        network.broadcastProfileUpdate();
+        input.value = '';
+        status.textContent = '🎉 Поздравляем! Premium навсегда активирован для этого аккаунта.';
+        await refreshVerifiedPremiumBadges(true);
+      } else {
+        status.textContent = giveawayErrorMessage({ code: result.error });
+      }
+    } catch (error) {
+      status.textContent = giveawayErrorMessage(error);
+    } finally {
+      button.disabled = false;
+      button.textContent = '🎁 Активировать Premium';
+    }
+  });
+
+  document.getElementById('createGiveawayCodesBtn').addEventListener('click', async () => {
+    const button = document.getElementById('createGiveawayCodesBtn');
+    const status = document.getElementById('giveawayAdminStatus');
+    const secretInput = document.getElementById('giveawayAdminSecret');
+    const secret = secretInput.value;
+    const count = Number(document.getElementById('giveawayCodeCount').value);
+    if (state.user.username !== DEVELOPER_USERNAME) {
+      status.textContent = 'Панель доступна только аккаунту @kobma8.';
+      return;
+    }
+    if (secret.length < 32) {
+      status.textContent = 'Секрет должен содержать не менее 32 символов.';
+      return;
+    }
+    if (!Number.isInteger(count) || count < 1 || count > 20) {
+      status.textContent = 'Можно создать от 1 до 20 кодов за раз.';
+      return;
+    }
+    button.disabled = true;
+    button.textContent = 'Создаём…';
+    status.textContent = 'Генерируем коды на облачном сервере…';
+    document.getElementById('copyGiveawayCodesBtn').disabled = true;
+    document.getElementById('giveawayCodesOutput').value = '';
+    try {
+      const result = await callKobCloudFunction('admin-create-giveaway-codes', { count }, {
+        'x-kob-admin-secret': secret
+      });
+      if (!result.ok || !Array.isArray(result.codes) || result.codes.length !== count) {
+        throw new Error(result.error || 'code_generation_failed');
+      }
+      document.getElementById('giveawayCodesOutput').value = result.codes.join('\n');
+      document.getElementById('copyGiveawayCodesBtn').disabled = false;
+      status.textContent = 'Готово: ' + result.count + ' код(ов). Сохрани их сейчас — повторно показать их нельзя.';
+      secretInput.value = '';
+    } catch (error) {
+      status.textContent = giveawayErrorMessage(error);
+      secretInput.value = '';
+    } finally {
+      button.disabled = false;
+      button.textContent = '＋ Создать коды';
+    }
+  });
+
+  document.getElementById('copyGiveawayCodesBtn').addEventListener('click', async () => {
+    const text = document.getElementById('giveawayCodesOutput').value;
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      document.getElementById('giveawayAdminStatus').textContent = 'Коды скопированы. Сохрани их и публикуй в Telegram.';
+    } catch {
+      const output = document.getElementById('giveawayCodesOutput');
+      output.focus();
+      output.select();
+      document.getElementById('giveawayAdminStatus').textContent = 'Выделил коды. Скопируй их вручную.';
+    }
+  });
+
   document.getElementById('sendProfileGiftBtn').addEventListener('click', () => {
     const gift = giftOptions.find(item => item.id === selectedGiftId);
     const chat = state.chats.find(c => c.id === state.activeChatId);
@@ -2879,6 +2980,7 @@
       btn.classList.add('active');
       document.getElementById(btn.dataset.tab).classList.add('active');
       if (btn.dataset.tab === 'tabGifts') renderGiftStore();
+      if (btn.dataset.tab === 'tabGiveaway') syncOwnPremiumStatus();
     });
   });
 
@@ -2936,6 +3038,9 @@
     updateProfilePreview();
     renderDevicesTab();
     renderGiftStore();
+    const isDeveloperAccount = state.user.username === DEVELOPER_USERNAME;
+    document.getElementById('giveawayAdminPanel').hidden = !isDeveloperAccount;
+    document.getElementById('giveawayAdminHeading').hidden = !isDeveloperAccount;
     setProfileTab(tabId);
     openModal('profileModal');
   }
@@ -3079,6 +3184,7 @@
   renderGiftStore();
   initPinSecurity();
   network.connect();
+  syncOwnPremiumStatus();
   window.addEventListener('online', () => { if (!network.peer || network.peer.destroyed || network.peer.disconnected) network.connect(); });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
