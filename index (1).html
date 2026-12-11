@@ -550,6 +550,25 @@
   .call-actions .accept { background:#16a36a; }
   .call-actions .reject { background:#e05252; }
   .profile-gift-hint { font-size:12px;color:var(--text-secondary);line-height:1.45;margin-top:8px; }
+  .premium-card{position:relative;overflow:hidden;padding:20px;border:1px solid rgba(245,204,120,.28);border-radius:20px;background:radial-gradient(ellipse at 92% 8%,rgba(245,190,88,.22),transparent 42%),linear-gradient(145deg,#29324a,#171d30 68%,#211b35);box-shadow:0 14px 36px rgba(0,0,0,.2)}
+  .premium-card:after{content:"";position:absolute;width:150px;height:150px;right:-65px;bottom:-80px;border:1px solid rgba(255,220,150,.16);border-radius:50%;box-shadow:0 0 0 18px rgba(255,220,150,.025),0 0 0 36px rgba(255,220,150,.02);pointer-events:none}
+  .premium-eyebrow{font-size:10px;font-weight:800;letter-spacing:.13em;color:#f2cb83;margin-bottom:8px}
+  .premium-heading{font-size:25px;line-height:1.15;font-weight:850;margin-bottom:8px}
+  .premium-description{font-size:13px;color:#c1cce0;line-height:1.5;max-width:330px}
+  .premium-price-row{display:flex;align-items:baseline;gap:7px;margin-top:16px}
+  .premium-price{font-size:32px;font-weight:900;letter-spacing:-.04em;color:#ffe0a2}
+  .premium-price-caption{font-size:12px;color:#c1cce0}
+  .premium-section-label{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#aab8cf;margin:18px 0 9px}
+  .premium-features{display:grid;gap:9px;list-style:none;margin:0;padding:0}
+  .premium-features li{display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.4;color:#e8eef9}
+  .premium-feature-check{width:20px;height:20px;display:grid;place-items:center;flex-shrink:0;border-radius:7px;background:rgba(245,204,120,.13);color:#f5cc78;font-weight:900}
+  .premium-cta{width:100%;margin-top:18px;padding:11px 14px;border:1px solid rgba(245,204,120,.2);border-radius:11px;background:linear-gradient(135deg,#8b6a36,#66502d);color:#f7ecd5;font-size:13px;font-weight:800;cursor:not-allowed;opacity:.82}
+  .premium-status{margin:10px 2px 0;color:#f0d7a8;font-size:11px;line-height:1.5}
+  .premium-note{margin-top:12px;padding:11px 12px;border:1px solid rgba(148,173,205,.12);border-radius:11px;background:rgba(255,255,255,.035);color:var(--text-secondary);font-size:11px;line-height:1.5}
+  .role-badge{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-left:6px;padding:2px 6px;border-radius:6px;font-size:9px;font-weight:900;letter-spacing:.07em;line-height:1.35;white-space:nowrap}
+  .role-badge.role-dev{color:#d8eaff;background:linear-gradient(135deg,#2864a8,#4b83cf);border:1px solid rgba(150,198,255,.3)}
+  .role-badge.role-prem{color:#ffe4a8;background:linear-gradient(135deg,#75551f,#b88a35);border:1px solid rgba(255,220,150,.3)}
+  .role-badge-slot{display:inline-flex;align-items:center;min-height:1em}
   .tool-btn{background:#242f3d;border:0;color:#dbeafe;border-radius:9px;padding:8px 10px;cursor:pointer;font-size:16px}
   .tool-btn:hover{background:#34465b}
   .input-bar{flex-wrap:wrap}
@@ -981,6 +1000,42 @@
     .wallpaper-swatch { min-height: 46px; }
     .wallpaper-actions .btn { flex: 1 1 130px; }
   }
+
+  /* KOB polish pass: brand identity, refined motion and premium surfaces */
+  .sidebar-brand{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .brand-tagline{display:flex;align-items:center;gap:6px;margin-left:2px;color:#7585a5;font-size:8px;font-weight:800;letter-spacing:1.55px;white-space:nowrap}
+  .brand-live-dot{width:5px;height:5px;border-radius:50%;background:#61d9aa;box-shadow:0 0 10px rgba(97,217,170,.8);animation:kob-live-pulse 2.4s ease-in-out infinite}
+  .brand > span:first-child{text-shadow:0 0 24px rgba(145,167,255,.2)}
+  .brand-badge{border:1px solid rgba(255,255,255,.13);box-shadow:0 4px 14px rgba(85,116,230,.16)}
+  .chat-item{border:1px solid transparent;transition:background .2s ease,border-color .2s ease,transform .2s ease,box-shadow .2s ease}
+  .chat-item .avatar{transition:transform .2s ease,box-shadow .2s ease}
+  .chat-item:hover .avatar{transform:translateY(-1px) scale(1.035)}
+  .chat-item.active .avatar{box-shadow:0 0 0 3px rgba(145,167,255,.16),0 8px 22px rgba(0,0,0,.24)}
+  .chat-name{display:flex;align-items:center;min-width:0;gap:2px}
+  .role-badge{position:relative;isolation:isolate;overflow:hidden;padding:3px 7px;border-radius:999px;font-size:8px;letter-spacing:.1em;box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+  .role-badge.role-dev{box-shadow:0 0 15px rgba(81,151,255,.18),inset 0 1px 0 rgba(255,255,255,.2)}
+  .role-badge.role-prem{box-shadow:0 0 17px rgba(238,188,86,.2),inset 0 1px 0 rgba(255,255,255,.2)}
+  .role-badge:after{content:"";position:absolute;z-index:-1;top:-50%;bottom:-50%;left:-55%;width:32%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:kob-badge-sheen 5.5s ease-in-out infinite}
+  .profile-cover{isolation:isolate;border-color:rgba(255,255,255,.16);box-shadow:0 18px 42px rgba(0,0,0,.23),inset 0 1px 0 rgba(255,255,255,.12)}
+  .profile-cover:before{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(115deg,transparent 12%,rgba(255,255,255,.08) 48%,transparent 72%);transform:translateX(-120%);animation:kob-cover-sheen 8s ease-in-out infinite;pointer-events:none}
+  .profile-id-chip{position:absolute;top:13px;right:14px;z-index:2;padding:6px 9px;border:1px solid rgba(255,255,255,.19);border-radius:999px;background:rgba(8,14,28,.32);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:rgba(255,255,255,.84);font-size:8px;font-weight:900;letter-spacing:1.15px}
+  .profile-preview-avatar{border-color:rgba(255,255,255,.88);box-shadow:0 0 0 5px rgba(255,255,255,.08),0 12px 30px rgba(0,0,0,.32)}
+  .profile-preview-text strong{text-shadow:0 2px 14px rgba(0,0,0,.22)}
+  .input-bar{border-top-color:rgba(166,184,232,.16);transition:border-color .2s ease,box-shadow .2s ease}
+  .input-bar:focus-within{border-top-color:rgba(145,167,255,.48);box-shadow:0 -8px 32px rgba(94,117,220,.065)}
+  .send-btn{box-shadow:0 6px 18px rgba(96,128,245,.25);transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+  .send-btn:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 10px 24px rgba(96,128,245,.32)}
+  .send-btn:active{transform:scale(.94)}
+  .tool-btn:hover{border-color:rgba(145,167,255,.25);box-shadow:0 5px 16px rgba(0,0,0,.12)}
+  .msg{animation:kob-message-in .22s cubic-bezier(.2,.8,.2,1) both}
+  .premium-card{border-color:rgba(245,204,120,.34);box-shadow:0 18px 48px rgba(0,0,0,.25),0 0 34px rgba(222,175,88,.055)}
+  .premium-card:before{content:"";position:absolute;inset:-1px;z-index:0;background:linear-gradient(112deg,transparent 22%,rgba(255,232,180,.07) 47%,transparent 68%);transform:translateX(-110%);animation:kob-cover-sheen 7s ease-in-out infinite;pointer-events:none}
+  .premium-card>*{position:relative;z-index:1}
+  @keyframes kob-live-pulse{0%,100%{opacity:.7;box-shadow:0 0 5px rgba(97,217,170,.5)}50%{opacity:1;box-shadow:0 0 12px rgba(97,217,170,.95)}}
+  @keyframes kob-badge-sheen{0%,65%,100%{left:-55%}82%{left:135%}}
+  @keyframes kob-cover-sheen{0%,58%,100%{transform:translateX(-120%)}78%{transform:translateX(120%)}}
+  @keyframes kob-message-in{from{opacity:0;transform:translateY(5px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+  @media(max-width:420px){.brand-tagline{font-size:7px;letter-spacing:1.1px}.profile-id-chip{top:10px;right:10px;padding:5px 7px}}
 </style>
 
 </head>
@@ -989,9 +1044,12 @@
 <div class="app" id="app">
   <aside class="sidebar">
     <div class="sidebar-header">
-      <div class="brand">
-        <span>KOB</span>
-        <span class="brand-badge" id="slotBadge">1/2 устр.</span>
+      <div class="sidebar-brand">
+        <div class="brand">
+          <span>KOB</span>
+          <span class="brand-badge" id="slotBadge">1/2 устр.</span>
+        </div>
+        <div class="brand-tagline"><span class="brand-live-dot"></span><span>MESSENGER · MADE FOR YOU</span></div>
       </div>
       <div style="display:flex; gap:4px;">
         <button class="icon-btn" id="profileBtn" title="Аккаунт и устройства">⚙️</button>
@@ -1005,7 +1063,7 @@
       <div class="user-pill" id="footerUserPill">
         <span class="avatar" id="footerUserAvatar" style="width:30px;height:30px;font-size:12px;border-radius:11px">K</span>
         <span class="status-dot" id="myNetDot"></span>
-        <span class="user-pill-text" id="currentUserLabel">Вы (@kob_user)</span>
+        <span class="user-pill-text" id="currentUserLabel">Вы (@kob_user)</span><span id="currentUserRoleBadge" class="role-badge-slot"></span>
       </div>
       <span class="net-badge" id="netModeBadge">Подключение...</span>
     </div>
@@ -1051,6 +1109,8 @@
     <h3>Твой профиль KOB</h3>
     <div class="tabs profile-tabs">
       <button class="tab-btn active" data-tab="tabProfile">Профиль</button>
+      <button class="tab-btn" data-tab="tabPremium">💎 Premium</button>
+      <button class="tab-btn" data-tab="tabGiveaway">🎁 Коды</button>
       <button class="tab-btn" data-tab="tabGifts">🎁 Подарки</button>
       <button class="tab-btn" data-tab="tabDevices">Устройства</button>
       <button class="tab-btn" data-tab="tabSecurity">🔐 Защита</button>
@@ -1060,13 +1120,14 @@
 
     <div class="tab-pane active" id="tabProfile">
       <div class="profile-cover" id="profilePreviewCover">
+        <span class="profile-id-chip">KOB IDENTITY</span>
         <div class="profile-preview-avatar" id="profilePreviewAvatar">K</div>
-        <div class="profile-preview-text"><strong id="profilePreviewName">Твоё имя</strong><span id="profilePreviewUsername">@username</span></div>
+        <div class="profile-preview-text"><strong id="profilePreviewName">Твоё имя</strong><span id="profilePreviewUsername">@username</span><span id="profilePreviewRoleBadge" class="role-badge-slot"></span></div>
         <div class="profile-bio-preview" id="profilePreviewBio">Добавь описание профиля</div>
       </div>
       <div class="profile-fields">
         <div><label>Имя профиля</label><input type="text" id="profileNameInput" maxlength="32" placeholder="Например: Саша"></div>
-        <div><label>Уникальный @username</label><input type="text" id="profileUsernameInput" maxlength="24" placeholder="@sasha_kob"></div>
+        <div><label>Уникальный @username</label><input type="text" id="profileUsernameInput" maxlength="21" placeholder="@sasha_kob" autocomplete="username" spellcheck="false" autocapitalize="none" inputmode="text" pattern="@?[A-Za-z0-9_]{3,20}" title="От 3 до 20 символов: только английские буквы, цифры и _"></div>
         <div><label>О себе</label><textarea id="profileBioInput" rows="2" maxlength="120" placeholder="Пара слов о себе…"></textarea></div>
       </div>
       <div class="profile-section-title">Фото и обложка</div>
@@ -1088,6 +1149,57 @@
       <div class="modal-actions">
         <button class="btn btn-cancel" onclick="closeModal('profileModal')">Закрыть</button>
         <button class="btn btn-primary" id="saveProfileConfirm">Сохранить профиль</button>
+      </div>
+    </div>
+
+    <div class="tab-pane" id="tabPremium">
+      <div class="premium-card">
+        <div class="premium-eyebrow">KOB MESSENGER · PREMIUM</div>
+        <div class="premium-heading">Больше возможностей.<br>Больше KOB. ✨</div>
+        <div class="premium-description">Поддержи развитие мессенджера и получи дополнительные возможности, когда Premium будет запущен.</div>
+        <div class="premium-price-row"><span class="premium-price">50 ₽</span><span class="premium-price-caption">один платёж · навсегда</span></div>
+      </div>
+      <div class="premium-section-label">Планируемые преимущества</div>
+      <ul class="premium-features">
+        <li><span class="premium-feature-check">✓</span><span>Больше подключённых устройств для одного аккаунта.</span></li>
+        <li><span class="premium-feature-check">✓</span><span>Отправка файлов большего размера.</span></li>
+        <li><span class="premium-feature-check">✓</span><span>Эксклюзивные темы, обои и значок Premium в профиле.</span></li>
+      </ul>
+      <button class="premium-cta" id="premiumBuyBtn" type="button" disabled>Оплата пока не подключена</button>
+      <div class="premium-status" id="premiumStatus" role="status" aria-live="polite">50 ₽ один раз — Premium навсегда, без ежемесячной подписки. Покупка пока недоступна: деньги не списываются, Premium не активируется.</div>
+      <div class="premium-note">Состав преимуществ и условия действия Premium ещё можно изменить. Перед запуском подключим оплату и серверную проверку покупки, чтобы статус Premium нельзя было подделать на устройстве.</div>
+    </div>
+
+    <div class="tab-pane" id="tabGiveaway">
+      <div class="premium-card">
+        <div class="premium-eyebrow">KOB COMMUNITY · TELEGRAM</div>
+        <div class="premium-heading">Поймай свой<br>Premium-код. 🎁</div>
+        <div class="premium-description">Бесплатные одноразовые коды публикуются в Telegram-канале KOB. Кто первым активирует свободный код, тот получает Premium навсегда.</div>
+        <div class="premium-price-row"><span class="premium-price">FREE</span><span class="premium-price-caption">раздачи сообщества</span></div>
+      </div>
+      <div class="premium-section-label">Активация кода</div>
+      <label for="giveawayCodeInput">Код из Telegram-канала</label>
+      <input id="giveawayCodeInput" type="text" maxlength="27" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KOB-XXXXX-XXXXX-XXXXX-XXXXX" style="width:100%;margin:5px 0 10px;padding:12px 13px;border:1px solid rgba(166,184,232,.16);border-radius:11px;background:rgba(5,11,22,.55);color:var(--text-primary);font-size:13px;font-weight:750;letter-spacing:.04em;">
+      <button class="btn btn-primary" id="redeemGiveawayCodeBtn" type="button" style="width:100%">🎁 Активировать Premium</button>
+      <div class="premium-status" id="giveawayRedeemStatus" role="status" aria-live="polite">Один код можно активировать только один раз. Победитель закрепляет Premium за своим аккаунтом.</div>
+      <div class="premium-note">Не публикуй код привязки аккаунта KOB и не передавай его другим людям. Он нужен для синхронизации Premium между твоими устройствами.</div>
+
+      <div class="premium-section-label" id="giveawayAdminHeading" hidden>Панель разработчика · @kobma8</div>
+      <div class="pin-security-card" id="giveawayAdminPanel" hidden>
+        <strong>🛠️ Создание кодов для Telegram</strong>
+        <p>Создавай от 1 до 20 уникальных кодов. Код показывается только один раз; после публикации в канале его нельзя восстановить из базы.</p>
+        <label for="giveawayCodeCount">Сколько кодов создать</label>
+        <input id="giveawayCodeCount" type="number" min="1" max="20" step="1" value="5">
+        <label for="giveawayAdminSecret">Секрет панели разработчика</label>
+        <input id="giveawayAdminSecret" type="password" autocomplete="off" placeholder="Введи секрет из настроек Supabase">
+        <button class="btn btn-primary" id="createGiveawayCodesBtn" type="button" style="width:100%">＋ Создать коды</button>
+        <label for="giveawayCodesOutput" style="margin-top:12px">Новые коды — скопируй и сохрани</label>
+        <textarea id="giveawayCodesOutput" rows="5" readonly placeholder="Здесь появятся созданные коды..."></textarea>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn btn-cancel" id="copyGiveawayCodesBtn" type="button" disabled>Скопировать коды</button>
+          <span class="premium-status" id="giveawayAdminStatus" role="status" aria-live="polite"></span>
+        </div>
+        <div class="premium-note">Секрет не сохраняется в KOB. Не вставляй его в Telegram, сообщения и публичные файлы.</div>
       </div>
     </div>
 
@@ -1176,7 +1288,7 @@
       <div class="profile-preview-avatar" id="contactPreviewAvatar">?</div>
     </div>
     <h3 id="contactPreviewName">Профиль</h3>
-    <p id="contactPreviewUsername">@username</p>
+    <p><span id="contactPreviewUsername">@username</span><span id="contactPreviewRoleBadge" class="role-badge-slot"></span></p>
     <p id="contactPreviewBio">Описание профиля</p>
     <div class="modal-actions"><button class="btn btn-primary" onclick="closeModal('contactProfileModal')">Закрыть</button></div>
   </div>
@@ -1211,10 +1323,33 @@
 </div>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="./kob-cloud-config.js"></script>
 <script>
   const STORAGE_KEY = 'kob_account_v4';
   const DEVICE_ID_KEY = 'kob_device_uid_v4';
   const MAX_DEVICES = 2;
+  const DEVELOPER_USERNAME = '@kobma8';
+  const PREMIUM_CLAIM_KEY_KEY = 'kob_premium_claim_key_v1';
+  const verifiedPremiumUsernames = new Set();
+  let verifiedOwnPremium = false;
+
+  function createPremiumClaimKey() {
+    const bytes = new Uint8Array(32);
+    if (!window.crypto || !window.crypto.getRandomValues) throw new Error('Для защищённой активации нужен современный браузер и HTTPS.');
+    window.crypto.getRandomValues(bytes);
+    return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+
+  function loadOrCreatePremiumClaimKey() {
+    const existing = localStorage.getItem(PREMIUM_CLAIM_KEY_KEY) || '';
+    if (/^[a-f0-9]{64}$/.test(existing)) return existing;
+    const created = createPremiumClaimKey();
+    localStorage.setItem(PREMIUM_CLAIM_KEY_KEY, created);
+    return created;
+  }
+
+  let premiumClaimKey = loadOrCreatePremiumClaimKey();
+  let lastPremiumBadgeSyncAt = 0;
   const AVATAR_COLORS = ['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#ec4899', '#06b6d4'];
 
   function getDeviceId() {
@@ -1245,6 +1380,7 @@
         name: 'Вы',
         username: uname,
         stars: 100,
+        premium: false, // выставляется только после серверной проверки оплаты
         avatar: '',
         cover: '',
         bio: '',
@@ -1279,6 +1415,8 @@
 
   let state = loadState();
   if (typeof state.user.stars !== 'number') state.user.stars = 100;
+  state.user.premium = false; // локальному флагу не доверяем — сверяем его с облаком.
+  verifiedOwnPremium = false;
   state.user.avatar = state.user.avatar || '';
   state.user.cover = state.user.cover || '';
   state.user.bio = state.user.bio || '';
@@ -1312,10 +1450,136 @@
   }
 
   function normalizeUsername(raw) {
-    let clean = raw.trim().toLowerCase().replace(/[^a-z0-9_@]/g, '');
+    let clean = String(raw || '').trim().toLowerCase();
     if (!clean) return '';
     if (!clean.startsWith('@')) clean = '@' + clean;
     return clean;
+  }
+
+  function isValidUsername(raw) {
+    return /^@[a-z0-9_]{3,20}$/.test(normalizeUsername(raw));
+  }
+
+  function getKobCloudConfig() {
+    const config = window.KOB_CLOUD_CONFIG || {};
+    let supabaseUrl = String(config.supabaseUrl || '').trim();
+    while (supabaseUrl.endsWith('/')) supabaseUrl = supabaseUrl.slice(0, -1);
+    return {
+      supabaseUrl,
+      publishableKey: String(config.publishableKey || '').trim()
+    };
+  }
+
+  function isKobCloudConfigured() {
+    const config = getKobCloudConfig();
+    return config.supabaseUrl.startsWith('https://')
+      && config.supabaseUrl.endsWith('.supabase.co')
+      && config.publishableKey.length > 10;
+  }
+
+  async function callKobCloudFunction(functionName, payload, extraHeaders = {}) {
+    if (!isKobCloudConfigured()) throw new Error('cloud_not_configured');
+    const config = getKobCloudConfig();
+    const response = await fetch(config.supabaseUrl + '/functions/v1/' + functionName, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': config.publishableKey,
+        'Authorization': 'Bearer ' + config.publishableKey,
+        ...extraHeaders
+      },
+      body: JSON.stringify(payload)
+    });
+    let result = {};
+    try { result = await response.json(); } catch {}
+    if (!response.ok) {
+      const error = new Error(result.error || 'cloud_request_failed');
+      error.code = result.error || 'cloud_request_failed';
+      throw error;
+    }
+    return result;
+  }
+
+  function giveawayErrorMessage(error) {
+    const code = error && (error.code || error.message) || '';
+    const messages = {
+      cloud_not_configured: 'Облачная активация ещё не подключена. Нужно настроить KOB Cloud.',
+      code_invalid_or_used: 'Код уже забрали или его не существует. Кто-то оказался быстрее!',
+      invalid_code_format: 'Проверь формат кода. Пример: KOB-XXXXX-XXXXX-XXXXX-XXXXX.',
+      invalid_account_data: 'Не удалось проверить аккаунт KOB. Обнови страницу и попробуй снова.',
+      account_key_mismatch: 'Ключ аккаунта не совпадает. Открой KOB на устройстве, где создавался аккаунт.',
+      account_already_premium: 'У этого аккаунта Premium уже активирован.',
+      status_lookup_failed: 'Не удалось получить Premium-статус. Попробуй позже.',
+      username_already_registered: 'Этот username уже закреплён за другим аккаунтом KOB.',
+      admin_unauthorized: 'Секрет панели неверный или ещё не настроен.',
+      server_not_configured: 'Облачный сервер ещё не настроен.',
+      server_not_configured_or_unavailable: 'Облачный сервис пока не настроен или временно недоступен.'
+    };
+    return messages[code] || 'Не удалось выполнить запрос. Попробуй ещё раз позже.';
+  }
+
+  async function refreshVerifiedPremiumBadges(force = false) {
+    if (!isKobCloudConfigured()) return;
+    if (!force && Date.now() - lastPremiumBadgeSyncAt < 60000) return;
+    lastPremiumBadgeSyncAt = Date.now();
+    const names = [state.user.username].concat(
+      state.chats.filter(chat => !chat.isSaved).map(chat => chat.profile && chat.profile.username || chat.username)
+    );
+    const usernames = Array.from(new Set(names.map(normalizeUsername).filter(isValidUsername))).slice(0, 100);
+    if (!usernames.length) return;
+    try {
+      const result = await callKobCloudFunction('public-premium-status', { usernames });
+      verifiedPremiumUsernames.clear();
+      (result.premiumUsernames || []).forEach(name => verifiedPremiumUsernames.add(String(name).toLowerCase()));
+      if (verifiedOwnPremium) verifiedPremiumUsernames.add(state.user.username);
+      renderChatList(document.getElementById('searchInput') ? document.getElementById('searchInput').value : '');
+      renderMessages();
+    } catch (error) {
+      console.warn('KOB Premium badge refresh:', error);
+    }
+  }
+
+  async function syncOwnPremiumStatus() {
+    const status = document.getElementById('giveawayRedeemStatus');
+    if (!isKobCloudConfigured()) {
+      if (status) status.textContent = 'KOB Cloud ещё не подключён. Пока можно подготовить коды, но активировать их получится после настройки облака.';
+      return;
+    }
+    try {
+      const result = await callKobCloudFunction('premium-status', {
+        accountId: state.user.accountId,
+        username: state.user.username,
+        claimKey: premiumClaimKey
+      });
+      if (!result.ok) throw new Error(result.error || 'status_lookup_failed');
+      verifiedOwnPremium = result.premium === true;
+      state.user.premium = verifiedOwnPremium;
+      if (state.user.premium) verifiedPremiumUsernames.add(state.user.username);
+      else verifiedPremiumUsernames.delete(state.user.username);
+      saveState();
+      renderAll();
+      await refreshVerifiedPremiumBadges(true);
+      if (status) status.textContent = state.user.premium
+        ? '✨ Premium уже активирован для этого аккаунта навсегда.'
+        : 'Облако подключено. Вставь одноразовый код из Telegram-канала.';
+    } catch (error) {
+      if (status) status.textContent = giveawayErrorMessage(error);
+      console.warn('KOB Premium account sync:', error);
+    }
+  }
+
+  // DEV привязан к @kobma8; PREM появляется только при наличии подтверждённого premium-флага.
+  // PREM выдаётся только после ответа KOB Cloud; локальные поля профиля не считаются доказательством.
+  function getRoleBadgeHtml(profile) {
+    const username = normalizeUsername(profile?.username || '');
+    if (username === DEVELOPER_USERNAME) return '<span class="role-badge role-dev">DEV</span>';
+    if (verifiedPremiumUsernames.has(username)) return '<span class="role-badge role-prem">PREM</span>';
+    return '';
+  }
+
+  function setRoleBadge(elementId, profile) {
+    const element = document.getElementById(elementId);
+    if (element) element.innerHTML = getRoleBadgeHtml(profile);
   }
 
   function getMySlotNumber() {
@@ -1324,12 +1588,12 @@
   }
 
   function getPublicProfile() {
-    return { name: state.user.name, username: state.user.username, bio: state.user.bio || '', avatar: state.user.avatar || '', cover: state.user.cover || '', theme: state.user.theme || 'ocean' };
+    return { name: state.user.name, username: state.user.username, bio: state.user.bio || '', avatar: state.user.avatar || '', cover: state.user.cover || '', theme: state.user.theme || 'ocean', premium: state.user.premium === true };
   }
 
   function applyPublicProfile(chat, profile) {
     if (!chat || !profile) return;
-    chat.profile = { name: profile.name || chat.name, username: profile.username || chat.username, bio: profile.bio || '', avatar: profile.avatar || '', cover: profile.cover || '', theme: profile.theme || 'ocean' };
+    chat.profile = { name: profile.name || chat.name, username: profile.username || chat.username, bio: profile.bio || '', avatar: profile.avatar || '', cover: profile.cover || '', theme: profile.theme || 'ocean', premium: profile.premium === true };
     if (profile.name) chat.name = profile.name;
   }
 
@@ -1743,6 +2007,7 @@
           state.user.avatar = packet.userProfile.avatar || '';
           state.user.cover = packet.userProfile.cover || '';
           state.user.theme = packet.userProfile.theme || state.user.theme || 'ocean';
+          state.user.premium = packet.userProfile.premium === true;
           applyTheme(state.user.theme);
         }
         // Слияние сообщений без дубликатов
@@ -1798,7 +2063,7 @@
         </div>
         <div class="chat-info">
           <div class="chat-top">
-            <span class="chat-name">${escapeHtml(chat.name)}</span>
+            <span class="chat-name">${escapeHtml(chat.name)}${getRoleBadgeHtml(chat.profile || {username: chat.username})}</span>
             <span class="chat-time">${time}</span>
           </div>
           <div class="chat-preview">${escapeHtml(preview)}</div>
@@ -1808,7 +2073,7 @@
       list.appendChild(item);
     });
 
-    if (cleanQuery.length >= 2) {
+    if (cleanQuery.length >= 2 && /^[a-z0-9_]{2,20}$/.test(cleanQuery)) {
       const targetTag = '@' + cleanQuery;
       const alreadyInChats = state.chats.some(c => (c.username || '').toLowerCase() === targetTag);
       const isMe = state.user.username.toLowerCase() === targetTag;
@@ -1841,6 +2106,7 @@
   }
 
   function startChatWithUsername(username, color) {
+    if (!isValidUsername(username)) { alert('Username может содержать только английские буквы, цифры и _.'); return; }
     const chatId = 'user_' + username.replace('@', '');
     let chat = state.chats.find(c => c.id === chatId);
     if (!chat) {
@@ -1866,7 +2132,7 @@
     const container = document.getElementById('messagesContainer');
     const chat = state.chats.find(c => c.id === state.activeChatId) || state.chats[0];
     if (!chat) return;
-    document.getElementById('headerTitle').textContent = chat.name;
+    document.getElementById('headerTitle').innerHTML = `${escapeHtml(chat.name)}${getRoleBadgeHtml(chat.profile || {username: chat.username})}`;
     const avatarEl = document.getElementById('headerAvatar');
     avatarEl.innerHTML = chat.profile?.avatar ? `<img src="${escapeHtml(chat.profile.avatar)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : (chat.isSaved ? '🔖' : escapeHtml(chat.name.replace('@', '').charAt(0).toUpperCase()));
     avatarEl.style.background = chat.color;
@@ -1914,6 +2180,7 @@
 
   function renderAll() {
     document.getElementById('currentUserLabel').textContent = `${state.user.name} (${state.user.username})`;
+    setRoleBadge('currentUserRoleBadge', getPublicProfile());
     const footerAvatar = document.getElementById('footerUserAvatar');
     footerAvatar.innerHTML = state.user.avatar ? `<img src="${escapeHtml(state.user.avatar)}" alt="">` : escapeHtml((state.user.name || 'K').charAt(0).toUpperCase());
     footerAvatar.style.background = state.user.theme === 'violet' ? '#6547a8' : state.user.theme === 'mint' ? '#176f70' : state.user.theme === 'sunset' ? '#9b4d48' : state.user.theme === 'mono' ? '#4b5563' : '#315f91';
@@ -1929,6 +2196,7 @@
     const profile = chat.profile || {name:chat.name,username:chat.username,bio:'',avatar:'',cover:''};
     document.getElementById('contactPreviewName').textContent = profile.name || chat.name;
     document.getElementById('contactPreviewUsername').textContent = profile.username || chat.username;
+    setRoleBadge('contactPreviewRoleBadge', profile);
     document.getElementById('contactPreviewBio').textContent = profile.bio || 'Пользователь пока не добавил описание.';
     document.getElementById('contactPreviewAvatar').innerHTML = profile.avatar ? `<img src="${escapeHtml(profile.avatar)}" alt="Аватар">` : escapeHtml((profile.name || chat.name || '?').charAt(0).toUpperCase());
     document.getElementById('contactPreviewCover').style.backgroundImage = profile.cover ? `linear-gradient(0deg,rgba(5,11,20,.65),rgba(5,11,20,.12)),url("${profile.cover}")` : '';
@@ -1999,6 +2267,7 @@
       });
     } else {
       network.syncWithSiblingDevice();
+      syncOwnPremiumStatus();
     }
   });
 
@@ -2059,6 +2328,107 @@
     selectedGiftId = button.dataset.giftId;
     renderGiftStore();
   });
+  document.getElementById('redeemGiveawayCodeBtn').addEventListener('click', async () => {
+    const button = document.getElementById('redeemGiveawayCodeBtn');
+    const status = document.getElementById('giveawayRedeemStatus');
+    const input = document.getElementById('giveawayCodeInput');
+    const code = input.value.toUpperCase().replace(/\s+/g, '');
+    if (!/^KOB-[A-HJ-NP-Z2-9]{5}(?:-[A-HJ-NP-Z2-9]{5}){3}$/.test(code)) {
+      status.textContent = 'Неверный формат. Пример: KOB-XXXXX-XXXXX-XXXXX-XXXXX.';
+      return;
+    }
+    if (verifiedOwnPremium) {
+      status.textContent = 'У этого аккаунта Premium уже активирован.';
+      return;
+    }
+    button.disabled = true;
+    button.textContent = 'Проверяем код…';
+    status.textContent = 'Проверяем, свободен ли код. Побеждает первый успешный запрос.';
+    try {
+      const result = await callKobCloudFunction('redeem-giveaway-code', {
+        code,
+        accountId: state.user.accountId,
+        username: state.user.username,
+        claimKey: premiumClaimKey
+      });
+      if (result.ok && result.premium === true) {
+        verifiedOwnPremium = true;
+        state.user.premium = true;
+        verifiedPremiumUsernames.add(state.user.username);
+        saveState();
+        renderAll();
+        network.broadcastProfileUpdate();
+        input.value = '';
+        status.textContent = '🎉 Поздравляем! Premium навсегда активирован для этого аккаунта.';
+        await refreshVerifiedPremiumBadges(true);
+      } else {
+        status.textContent = giveawayErrorMessage({ code: result.error });
+      }
+    } catch (error) {
+      status.textContent = giveawayErrorMessage(error);
+    } finally {
+      button.disabled = false;
+      button.textContent = '🎁 Активировать Premium';
+    }
+  });
+
+  document.getElementById('createGiveawayCodesBtn').addEventListener('click', async () => {
+    const button = document.getElementById('createGiveawayCodesBtn');
+    const status = document.getElementById('giveawayAdminStatus');
+    const secretInput = document.getElementById('giveawayAdminSecret');
+    const secret = secretInput.value;
+    const count = Number(document.getElementById('giveawayCodeCount').value);
+    if (state.user.username !== DEVELOPER_USERNAME) {
+      status.textContent = 'Панель доступна только аккаунту @kobma8.';
+      return;
+    }
+    if (secret.length < 32) {
+      status.textContent = 'Секрет должен содержать не менее 32 символов.';
+      return;
+    }
+    if (!Number.isInteger(count) || count < 1 || count > 20) {
+      status.textContent = 'Можно создать от 1 до 20 кодов за раз.';
+      return;
+    }
+    button.disabled = true;
+    button.textContent = 'Создаём…';
+    status.textContent = 'Генерируем коды на облачном сервере…';
+    document.getElementById('copyGiveawayCodesBtn').disabled = true;
+    document.getElementById('giveawayCodesOutput').value = '';
+    try {
+      const result = await callKobCloudFunction('admin-create-giveaway-codes', { count }, {
+        'x-kob-admin-secret': secret
+      });
+      if (!result.ok || !Array.isArray(result.codes) || result.codes.length !== count) {
+        throw new Error(result.error || 'code_generation_failed');
+      }
+      document.getElementById('giveawayCodesOutput').value = result.codes.join('\n');
+      document.getElementById('copyGiveawayCodesBtn').disabled = false;
+      status.textContent = 'Готово: ' + result.count + ' код(ов). Сохрани их сейчас — повторно показать их нельзя.';
+      secretInput.value = '';
+    } catch (error) {
+      status.textContent = giveawayErrorMessage(error);
+      secretInput.value = '';
+    } finally {
+      button.disabled = false;
+      button.textContent = '＋ Создать коды';
+    }
+  });
+
+  document.getElementById('copyGiveawayCodesBtn').addEventListener('click', async () => {
+    const text = document.getElementById('giveawayCodesOutput').value;
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      document.getElementById('giveawayAdminStatus').textContent = 'Коды скопированы. Сохрани их и публикуй в Telegram.';
+    } catch {
+      const output = document.getElementById('giveawayCodesOutput');
+      output.focus();
+      output.select();
+      document.getElementById('giveawayAdminStatus').textContent = 'Выделил коды. Скопируй их вручную.';
+    }
+  });
+
   document.getElementById('sendProfileGiftBtn').addEventListener('click', () => {
     const gift = giftOptions.find(item => item.id === selectedGiftId);
     const chat = state.chats.find(c => c.id === state.activeChatId);
@@ -2545,6 +2915,7 @@
     const bio = document.getElementById('profileBioInput').value.trim() || 'Добавь описание профиля';
     document.getElementById('profilePreviewName').textContent = name;
     document.getElementById('profilePreviewUsername').textContent = username;
+    setRoleBadge('profilePreviewRoleBadge', { username, premium: state.user.premium === true });
     document.getElementById('profilePreviewBio').textContent = bio;
     const avatarBox = document.getElementById('profilePreviewAvatar');
     avatarBox.innerHTML = state.user.avatar ? `<img src="${escapeHtml(state.user.avatar)}" alt="Аватар">` : escapeHtml(name.charAt(0).toUpperCase());
@@ -2614,13 +2985,15 @@
       btn.classList.add('active');
       document.getElementById(btn.dataset.tab).classList.add('active');
       if (btn.dataset.tab === 'tabGifts') renderGiftStore();
+      if (btn.dataset.tab === 'tabGiveaway') syncOwnPremiumStatus();
     });
   });
 
   function generateLinkCode() {
     const payload = {
       user: state.user,
-      chats: state.chats
+      chats: state.chats,
+      premiumClaimKey
     };
     return 'KOB_LINK:' + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
   }
@@ -2670,6 +3043,9 @@
     updateProfilePreview();
     renderDevicesTab();
     renderGiftStore();
+    const isDeveloperAccount = state.user.username === DEVELOPER_USERNAME;
+    document.getElementById('giveawayAdminPanel').hidden = !isDeveloperAccount;
+    document.getElementById('giveawayAdminHeading').hidden = !isDeveloperAccount;
     setProfileTab(tabId);
     openModal('profileModal');
   }
@@ -2681,9 +3057,9 @@
     const name = document.getElementById('profileNameInput').value.trim();
     const uname = normalizeUsername(document.getElementById('profileUsernameInput').value);
     const bio = document.getElementById('profileBioInput').value.trim();
-    const usernameChanged = uname.length >= 3 && uname !== state.user.username;
+    const usernameChanged = uname !== state.user.username;
     if (!name) { alert('Укажи имя профиля.'); return; }
-    if (usernameChanged && !/^@[a-z0-9_]{3,20}$/.test(uname)) { alert('Username: от 3 до 20 символов, только латинские буквы, цифры и _ .'); return; }
+    if (!isValidUsername(uname)) { alert('Username должен содержать от 3 до 20 символов: только английские буквы, цифры и _ .'); return; }
     state.user.name = name;
     state.user.bio = bio;
     if (usernameChanged) state.user.username = uname;
@@ -2692,6 +3068,7 @@
     applyTheme(state.user.theme);
     renderAll();
     network.broadcastProfileUpdate();
+    syncOwnPremiumStatus();
     closeModal('profileModal');
     if (usernameChanged) {
       if (network.peer && !network.peer.destroyed) { try { network.peer.destroy(); } catch {} network.peer = null; }
@@ -2737,6 +3114,12 @@
         });
       }
 
+      if (!/^[a-f0-9]{64}$/.test(imported.premiumClaimKey || '')) {
+        alert('Этот код привязки создан старой версией KOB. Обнови первое устройство и создай новый код привязки.');
+        return;
+      }
+      premiumClaimKey = imported.premiumClaimKey;
+      localStorage.setItem(PREMIUM_CLAIM_KEY_KEY, premiumClaimKey);
       state.user = imported.user;
       state.user.devices = devices;
       state.user.wallpaperPreset = state.user.wallpaperPreset || 'default';
@@ -2750,6 +3133,7 @@
       renderAll();
       renderDevicesTab();
       network.connect();
+      syncOwnPremiumStatus();
       alert(`Успешный вход! Это устройство привязано к аккаунту ${state.user.username} (слот ${getMySlotNumber()}/2).`);
     } catch {
       alert('Ошибка чтения кода входа.');
@@ -2758,7 +3142,8 @@
 
   // Экспорт и импорт файла аккаунта
   document.getElementById('exportFileBtn').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const backup = { ...state, premiumClaimKey };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -2775,6 +3160,12 @@
       try {
         const loaded = JSON.parse(ev.target.result);
         if (loaded && loaded.user && loaded.chats) {
+          if (loaded.premiumClaimKey && /^[a-f0-9]{64}$/.test(loaded.premiumClaimKey)) {
+            premiumClaimKey = loaded.premiumClaimKey;
+            localStorage.setItem(PREMIUM_CLAIM_KEY_KEY, premiumClaimKey);
+          } else {
+            alert('В старой резервной копии нет ключа облачного аккаунта. Данные восстановятся, но для переноса Premium используй новую копию или код привязки.');
+          }
           state = loaded;
           state.user.wallpaperPreset = state.user.wallpaperPreset || 'default';
           state.user.wallpaperImage = state.user.wallpaperImage || '';
@@ -2784,6 +3175,7 @@
           applyWallpaper();
           renderAll();
           network.connect();
+          syncOwnPremiumStatus();
           closeModal('profileModal');
           alert('Аккаунт и сообщения успешно восстановлены!');
         }
@@ -2800,6 +3192,7 @@
   renderGiftStore();
   initPinSecurity();
   network.connect();
+  syncOwnPremiumStatus();
   window.addEventListener('online', () => { if (!network.peer || network.peer.destroyed || network.peer.disconnected) network.connect(); });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {

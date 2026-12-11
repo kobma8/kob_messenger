@@ -1,0 +1,13 @@
+project_id = "kob-messenger"
+
+[functions.admin-create-giveaway-codes]
+verify_jwt = false
+
+[functions.redeem-giveaway-code]
+verify_jwt = false
+
+[functions.premium-status]
+verify_jwt = false
+
+[functions.public-premium-status]
+verify_jwt = false
