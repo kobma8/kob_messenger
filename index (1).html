@@ -1331,6 +1331,7 @@
   const DEVELOPER_USERNAME = '@kobma8';
   const PREMIUM_CLAIM_KEY_KEY = 'kob_premium_claim_key_v1';
   const verifiedPremiumUsernames = new Set();
+  let verifiedOwnPremium = false;
 
   function createPremiumClaimKey() {
     const bytes = new Uint8Array(32);
@@ -1415,6 +1416,7 @@
   let state = loadState();
   if (typeof state.user.stars !== 'number') state.user.stars = 100;
   state.user.premium = false; // локальному флагу не доверяем — сверяем его с облаком.
+  verifiedOwnPremium = false;
   state.user.avatar = state.user.avatar || '';
   state.user.cover = state.user.cover || '';
   state.user.bio = state.user.bio || '';
@@ -1528,7 +1530,7 @@
       const result = await callKobCloudFunction('public-premium-status', { usernames });
       verifiedPremiumUsernames.clear();
       (result.premiumUsernames || []).forEach(name => verifiedPremiumUsernames.add(String(name).toLowerCase()));
-      if (state.user.premium) verifiedPremiumUsernames.add(state.user.username);
+      if (verifiedOwnPremium) verifiedPremiumUsernames.add(state.user.username);
       renderChatList(document.getElementById('searchInput') ? document.getElementById('searchInput').value : '');
       renderMessages();
     } catch (error) {
@@ -1549,7 +1551,8 @@
         claimKey: premiumClaimKey
       });
       if (!result.ok) throw new Error(result.error || 'status_lookup_failed');
-      state.user.premium = result.premium === true;
+      verifiedOwnPremium = result.premium === true;
+      state.user.premium = verifiedOwnPremium;
       if (state.user.premium) verifiedPremiumUsernames.add(state.user.username);
       else verifiedPremiumUsernames.delete(state.user.username);
       saveState();
@@ -1565,7 +1568,7 @@
   }
 
   // DEV привязан к @kobma8; PREM появляется только при наличии подтверждённого premium-флага.
-  // До подключения авторизации/платёжного сервера эти клиентские метки нельзя считать защитой от подделки.
+  // PREM выдаётся только после ответа KOB Cloud; локальные поля профиля не считаются доказательством.
   function getRoleBadgeHtml(profile) {
     const username = normalizeUsername(profile?.username || '');
     if (username === DEVELOPER_USERNAME) return '<span class="role-badge role-dev">DEV</span>';
@@ -3127,6 +3130,7 @@
       renderAll();
       renderDevicesTab();
       network.connect();
+      syncOwnPremiumStatus();
       alert(`Успешный вход! Это устройство привязано к аккаунту ${state.user.username} (слот ${getMySlotNumber()}/2).`);
     } catch {
       alert('Ошибка чтения кода входа.');
@@ -3168,6 +3172,7 @@
           applyWallpaper();
           renderAll();
           network.connect();
+          syncOwnPremiumStatus();
           closeModal('profileModal');
           alert('Аккаунт и сообщения успешно восстановлены!');
         }
