@@ -1509,6 +1509,7 @@
       invalid_account_data: 'Не удалось проверить аккаунт KOB. Обнови страницу и попробуй снова.',
       account_key_mismatch: 'Ключ аккаунта не совпадает. Открой KOB на устройстве, где создавался аккаунт.',
       account_already_premium: 'У этого аккаунта Premium уже активирован.',
+      status_lookup_failed: 'Не удалось получить Premium-статус. Попробуй позже.',
       username_already_registered: 'Этот username уже закреплён за другим аккаунтом KOB.',
       admin_unauthorized: 'Секрет панели неверный или ещё не настроен.',
       server_not_configured: 'Облачный сервер ещё не настроен.',
@@ -2266,6 +2267,7 @@
       });
     } else {
       network.syncWithSiblingDevice();
+      syncOwnPremiumStatus();
     }
   });
 
@@ -3066,6 +3068,7 @@
     applyTheme(state.user.theme);
     renderAll();
     network.broadcastProfileUpdate();
+    syncOwnPremiumStatus();
     closeModal('profileModal');
     if (usernameChanged) {
       if (network.peer && !network.peer.destroyed) { try { network.peer.destroy(); } catch {} network.peer = null; }
