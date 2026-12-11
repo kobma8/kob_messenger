@@ -1000,6 +1000,42 @@
     .wallpaper-swatch { min-height: 46px; }
     .wallpaper-actions .btn { flex: 1 1 130px; }
   }
+
+  /* KOB polish pass: brand identity, refined motion and premium surfaces */
+  .sidebar-brand{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .brand-tagline{display:flex;align-items:center;gap:6px;margin-left:2px;color:#7585a5;font-size:8px;font-weight:800;letter-spacing:1.55px;white-space:nowrap}
+  .brand-live-dot{width:5px;height:5px;border-radius:50%;background:#61d9aa;box-shadow:0 0 10px rgba(97,217,170,.8);animation:kob-live-pulse 2.4s ease-in-out infinite}
+  .brand > span:first-child{text-shadow:0 0 24px rgba(145,167,255,.2)}
+  .brand-badge{border:1px solid rgba(255,255,255,.13);box-shadow:0 4px 14px rgba(85,116,230,.16)}
+  .chat-item{border:1px solid transparent;transition:background .2s ease,border-color .2s ease,transform .2s ease,box-shadow .2s ease}
+  .chat-item .avatar{transition:transform .2s ease,box-shadow .2s ease}
+  .chat-item:hover .avatar{transform:translateY(-1px) scale(1.035)}
+  .chat-item.active .avatar{box-shadow:0 0 0 3px rgba(145,167,255,.16),0 8px 22px rgba(0,0,0,.24)}
+  .chat-name{display:flex;align-items:center;min-width:0;gap:2px}
+  .role-badge{position:relative;isolation:isolate;overflow:hidden;padding:3px 7px;border-radius:999px;font-size:8px;letter-spacing:.1em;box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+  .role-badge.role-dev{box-shadow:0 0 15px rgba(81,151,255,.18),inset 0 1px 0 rgba(255,255,255,.2)}
+  .role-badge.role-prem{box-shadow:0 0 17px rgba(238,188,86,.2),inset 0 1px 0 rgba(255,255,255,.2)}
+  .role-badge:after{content:"";position:absolute;z-index:-1;top:-50%;bottom:-50%;left:-55%;width:32%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:kob-badge-sheen 5.5s ease-in-out infinite}
+  .profile-cover{isolation:isolate;border-color:rgba(255,255,255,.16);box-shadow:0 18px 42px rgba(0,0,0,.23),inset 0 1px 0 rgba(255,255,255,.12)}
+  .profile-cover:before{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(115deg,transparent 12%,rgba(255,255,255,.08) 48%,transparent 72%);transform:translateX(-120%);animation:kob-cover-sheen 8s ease-in-out infinite;pointer-events:none}
+  .profile-id-chip{position:absolute;top:13px;right:14px;z-index:2;padding:6px 9px;border:1px solid rgba(255,255,255,.19);border-radius:999px;background:rgba(8,14,28,.32);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:rgba(255,255,255,.84);font-size:8px;font-weight:900;letter-spacing:1.15px}
+  .profile-preview-avatar{border-color:rgba(255,255,255,.88);box-shadow:0 0 0 5px rgba(255,255,255,.08),0 12px 30px rgba(0,0,0,.32)}
+  .profile-preview-text strong{text-shadow:0 2px 14px rgba(0,0,0,.22)}
+  .input-bar{border-top-color:rgba(166,184,232,.16);transition:border-color .2s ease,box-shadow .2s ease}
+  .input-bar:focus-within{border-top-color:rgba(145,167,255,.48);box-shadow:0 -8px 32px rgba(94,117,220,.065)}
+  .send-btn{box-shadow:0 6px 18px rgba(96,128,245,.25);transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+  .send-btn:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 10px 24px rgba(96,128,245,.32)}
+  .send-btn:active{transform:scale(.94)}
+  .tool-btn:hover{border-color:rgba(145,167,255,.25);box-shadow:0 5px 16px rgba(0,0,0,.12)}
+  .msg{animation:kob-message-in .22s cubic-bezier(.2,.8,.2,1) both}
+  .premium-card{border-color:rgba(245,204,120,.34);box-shadow:0 18px 48px rgba(0,0,0,.25),0 0 34px rgba(222,175,88,.055)}
+  .premium-card:before{content:"";position:absolute;inset:-1px;z-index:0;background:linear-gradient(112deg,transparent 22%,rgba(255,232,180,.07) 47%,transparent 68%);transform:translateX(-110%);animation:kob-cover-sheen 7s ease-in-out infinite;pointer-events:none}
+  .premium-card>*{position:relative;z-index:1}
+  @keyframes kob-live-pulse{0%,100%{opacity:.7;box-shadow:0 0 5px rgba(97,217,170,.5)}50%{opacity:1;box-shadow:0 0 12px rgba(97,217,170,.95)}}
+  @keyframes kob-badge-sheen{0%,65%,100%{left:-55%}82%{left:135%}}
+  @keyframes kob-cover-sheen{0%,58%,100%{transform:translateX(-120%)}78%{transform:translateX(120%)}}
+  @keyframes kob-message-in{from{opacity:0;transform:translateY(5px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+  @media(max-width:420px){.brand-tagline{font-size:7px;letter-spacing:1.1px}.profile-id-chip{top:10px;right:10px;padding:5px 7px}}
 </style>
 
 </head>
@@ -1008,9 +1044,12 @@
 <div class="app" id="app">
   <aside class="sidebar">
     <div class="sidebar-header">
-      <div class="brand">
-        <span>KOB</span>
-        <span class="brand-badge" id="slotBadge">1/2 устр.</span>
+      <div class="sidebar-brand">
+        <div class="brand">
+          <span>KOB</span>
+          <span class="brand-badge" id="slotBadge">1/2 устр.</span>
+        </div>
+        <div class="brand-tagline"><span class="brand-live-dot"></span><span>MESSENGER · MADE FOR YOU</span></div>
       </div>
       <div style="display:flex; gap:4px;">
         <button class="icon-btn" id="profileBtn" title="Аккаунт и устройства">⚙️</button>
@@ -1080,6 +1119,7 @@
 
     <div class="tab-pane active" id="tabProfile">
       <div class="profile-cover" id="profilePreviewCover">
+        <span class="profile-id-chip">KOB IDENTITY</span>
         <div class="profile-preview-avatar" id="profilePreviewAvatar">K</div>
         <div class="profile-preview-text"><strong id="profilePreviewName">Твоё имя</strong><span id="profilePreviewUsername">@username</span><span id="profilePreviewRoleBadge" class="role-badge-slot"></span></div>
         <div class="profile-bio-preview" id="profilePreviewBio">Добавь описание профиля</div>
