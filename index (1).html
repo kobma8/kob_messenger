@@ -550,6 +550,21 @@
   .call-actions .accept { background:#16a36a; }
   .call-actions .reject { background:#e05252; }
   .profile-gift-hint { font-size:12px;color:var(--text-secondary);line-height:1.45;margin-top:8px; }
+  .premium-card{position:relative;overflow:hidden;padding:20px;border:1px solid rgba(245,204,120,.28);border-radius:20px;background:radial-gradient(ellipse at 92% 8%,rgba(245,190,88,.22),transparent 42%),linear-gradient(145deg,#29324a,#171d30 68%,#211b35);box-shadow:0 14px 36px rgba(0,0,0,.2)}
+  .premium-card:after{content:"";position:absolute;width:150px;height:150px;right:-65px;bottom:-80px;border:1px solid rgba(255,220,150,.16);border-radius:50%;box-shadow:0 0 0 18px rgba(255,220,150,.025),0 0 0 36px rgba(255,220,150,.02);pointer-events:none}
+  .premium-eyebrow{font-size:10px;font-weight:800;letter-spacing:.13em;color:#f2cb83;margin-bottom:8px}
+  .premium-heading{font-size:25px;line-height:1.15;font-weight:850;margin-bottom:8px}
+  .premium-description{font-size:13px;color:#c1cce0;line-height:1.5;max-width:330px}
+  .premium-price-row{display:flex;align-items:baseline;gap:7px;margin-top:16px}
+  .premium-price{font-size:32px;font-weight:900;letter-spacing:-.04em;color:#ffe0a2}
+  .premium-price-caption{font-size:12px;color:#c1cce0}
+  .premium-section-label{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#aab8cf;margin:18px 0 9px}
+  .premium-features{display:grid;gap:9px;list-style:none;margin:0;padding:0}
+  .premium-features li{display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.4;color:#e8eef9}
+  .premium-feature-check{width:20px;height:20px;display:grid;place-items:center;flex-shrink:0;border-radius:7px;background:rgba(245,204,120,.13);color:#f5cc78;font-weight:900}
+  .premium-cta{width:100%;margin-top:18px;padding:11px 14px;border:1px solid rgba(245,204,120,.2);border-radius:11px;background:linear-gradient(135deg,#8b6a36,#66502d);color:#f7ecd5;font-size:13px;font-weight:800;cursor:not-allowed;opacity:.82}
+  .premium-status{margin:10px 2px 0;color:#f0d7a8;font-size:11px;line-height:1.5}
+  .premium-note{margin-top:12px;padding:11px 12px;border:1px solid rgba(148,173,205,.12);border-radius:11px;background:rgba(255,255,255,.035);color:var(--text-secondary);font-size:11px;line-height:1.5}
   .tool-btn{background:#242f3d;border:0;color:#dbeafe;border-radius:9px;padding:8px 10px;cursor:pointer;font-size:16px}
   .tool-btn:hover{background:#34465b}
   .input-bar{flex-wrap:wrap}
@@ -1051,6 +1066,7 @@
     <h3>Твой профиль KOB</h3>
     <div class="tabs profile-tabs">
       <button class="tab-btn active" data-tab="tabProfile">Профиль</button>
+      <button class="tab-btn" data-tab="tabPremium">💎 Premium</button>
       <button class="tab-btn" data-tab="tabGifts">🎁 Подарки</button>
       <button class="tab-btn" data-tab="tabDevices">Устройства</button>
       <button class="tab-btn" data-tab="tabSecurity">🔐 Защита</button>
@@ -1089,6 +1105,24 @@
         <button class="btn btn-cancel" onclick="closeModal('profileModal')">Закрыть</button>
         <button class="btn btn-primary" id="saveProfileConfirm">Сохранить профиль</button>
       </div>
+    </div>
+
+    <div class="tab-pane" id="tabPremium">
+      <div class="premium-card">
+        <div class="premium-eyebrow">KOB MESSENGER · PREMIUM</div>
+        <div class="premium-heading">Больше возможностей.<br>Больше KOB. ✨</div>
+        <div class="premium-description">Поддержи развитие мессенджера и получи дополнительные возможности, когда Premium будет запущен.</div>
+        <div class="premium-price-row"><span class="premium-price">50 ₽</span><span class="premium-price-caption">цена Premium</span></div>
+      </div>
+      <div class="premium-section-label">Планируемые преимущества</div>
+      <ul class="premium-features">
+        <li><span class="premium-feature-check">✓</span><span>Больше подключённых устройств для одного аккаунта.</span></li>
+        <li><span class="premium-feature-check">✓</span><span>Отправка файлов большего размера.</span></li>
+        <li><span class="premium-feature-check">✓</span><span>Эксклюзивные темы, обои и значок Premium в профиле.</span></li>
+      </ul>
+      <button class="premium-cta" id="premiumBuyBtn" type="button" disabled>Оплата пока не подключена</button>
+      <div class="premium-status" id="premiumStatus" role="status" aria-live="polite">Покупка пока недоступна. Этот экран показывает будущий тариф — деньги не списываются, Premium не активируется.</div>
+      <div class="premium-note">Состав преимуществ и условия действия Premium ещё можно изменить. Перед запуском подключим оплату и серверную проверку покупки, чтобы статус Premium нельзя было подделать на устройстве.</div>
     </div>
 
     <div class="tab-pane" id="tabGifts">
