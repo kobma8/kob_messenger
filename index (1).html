@@ -1110,6 +1110,7 @@
     <div class="tabs profile-tabs">
       <button class="tab-btn active" data-tab="tabProfile">Профиль</button>
       <button class="tab-btn" data-tab="tabPremium">💎 Premium</button>
+      <button class="tab-btn" data-tab="tabGiveaway">🎁 Коды</button>
       <button class="tab-btn" data-tab="tabGifts">🎁 Подарки</button>
       <button class="tab-btn" data-tab="tabDevices">Устройства</button>
       <button class="tab-btn" data-tab="tabSecurity">🔐 Защита</button>
@@ -1167,6 +1168,39 @@
       <button class="premium-cta" id="premiumBuyBtn" type="button" disabled>Оплата пока не подключена</button>
       <div class="premium-status" id="premiumStatus" role="status" aria-live="polite">50 ₽ один раз — Premium навсегда, без ежемесячной подписки. Покупка пока недоступна: деньги не списываются, Premium не активируется.</div>
       <div class="premium-note">Состав преимуществ и условия действия Premium ещё можно изменить. Перед запуском подключим оплату и серверную проверку покупки, чтобы статус Premium нельзя было подделать на устройстве.</div>
+    </div>
+
+    <div class="tab-pane" id="tabGiveaway">
+      <div class="premium-card">
+        <div class="premium-eyebrow">KOB COMMUNITY · TELEGRAM</div>
+        <div class="premium-heading">Поймай свой<br>Premium-код. 🎁</div>
+        <div class="premium-description">Бесплатные одноразовые коды публикуются в Telegram-канале KOB. Кто первым активирует свободный код, тот получает Premium навсегда.</div>
+        <div class="premium-price-row"><span class="premium-price">FREE</span><span class="premium-price-caption">раздачи сообщества</span></div>
+      </div>
+      <div class="premium-section-label">Активация кода</div>
+      <label for="giveawayCodeInput">Код из Telegram-канала</label>
+      <input id="giveawayCodeInput" type="text" maxlength="27" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KOB-XXXXX-XXXXX-XXXXX-XXXXX" style="width:100%;margin:5px 0 10px;padding:12px 13px;border:1px solid rgba(166,184,232,.16);border-radius:11px;background:rgba(5,11,22,.55);color:var(--text-primary);font-size:13px;font-weight:750;letter-spacing:.04em;">
+      <button class="btn btn-primary" id="redeemGiveawayCodeBtn" type="button" style="width:100%">🎁 Активировать Premium</button>
+      <div class="premium-status" id="giveawayRedeemStatus" role="status" aria-live="polite">Один код можно активировать только один раз. Победитель закрепляет Premium за своим аккаунтом.</div>
+      <div class="premium-note">Не публикуй код привязки аккаунта KOB и не передавай его другим людям. Он нужен для синхронизации Premium между твоими устройствами.</div>
+
+      <div class="premium-section-label" id="giveawayAdminHeading" hidden>Панель разработчика · @kobma8</div>
+      <div class="pin-security-card" id="giveawayAdminPanel" hidden>
+        <strong>🛠️ Создание кодов для Telegram</strong>
+        <p>Создавай от 1 до 20 уникальных кодов. Код показывается только один раз; после публикации в канале его нельзя восстановить из базы.</p>
+        <label for="giveawayCodeCount">Сколько кодов создать</label>
+        <input id="giveawayCodeCount" type="number" min="1" max="20" step="1" value="5">
+        <label for="giveawayAdminSecret">Секрет панели разработчика</label>
+        <input id="giveawayAdminSecret" type="password" autocomplete="off" placeholder="Введи секрет из настроек Supabase">
+        <button class="btn btn-primary" id="createGiveawayCodesBtn" type="button" style="width:100%">＋ Создать коды</button>
+        <label for="giveawayCodesOutput" style="margin-top:12px">Новые коды — скопируй и сохрани</label>
+        <textarea id="giveawayCodesOutput" rows="5" readonly placeholder="Здесь появятся созданные коды..."></textarea>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn btn-cancel" id="copyGiveawayCodesBtn" type="button" disabled>Скопировать коды</button>
+          <span class="premium-status" id="giveawayAdminStatus" role="status" aria-live="polite"></span>
+        </div>
+        <div class="premium-note">Секрет не сохраняется в KOB. Не вставляй его в Telegram, сообщения и публичные файлы.</div>
+      </div>
     </div>
 
     <div class="tab-pane" id="tabGifts">
@@ -1289,6 +1323,7 @@
 </div>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="./kob-cloud-config.js"></script>
 <script>
   const STORAGE_KEY = 'kob_account_v4';
   const DEVICE_ID_KEY = 'kob_device_uid_v4';
