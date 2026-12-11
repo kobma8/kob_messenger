@@ -1329,6 +1329,26 @@
   const DEVICE_ID_KEY = 'kob_device_uid_v4';
   const MAX_DEVICES = 2;
   const DEVELOPER_USERNAME = '@kobma8';
+  const PREMIUM_CLAIM_KEY_KEY = 'kob_premium_claim_key_v1';
+  const verifiedPremiumUsernames = new Set();
+
+  function createPremiumClaimKey() {
+    const bytes = new Uint8Array(32);
+    if (!window.crypto || !window.crypto.getRandomValues) throw new Error('Для защищённой активации нужен современный браузер и HTTPS.');
+    window.crypto.getRandomValues(bytes);
+    return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+
+  function loadOrCreatePremiumClaimKey() {
+    const existing = localStorage.getItem(PREMIUM_CLAIM_KEY_KEY) || '';
+    if (/^[a-f0-9]{64}$/.test(existing)) return existing;
+    const created = createPremiumClaimKey();
+    localStorage.setItem(PREMIUM_CLAIM_KEY_KEY, created);
+    return created;
+  }
+
+  let premiumClaimKey = loadOrCreatePremiumClaimKey();
+  let lastPremiumBadgeSyncAt = 0;
   const AVATAR_COLORS = ['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#ec4899', '#06b6d4'];
 
   function getDeviceId() {
@@ -1394,7 +1414,7 @@
 
   let state = loadState();
   if (typeof state.user.stars !== 'number') state.user.stars = 100;
-  state.user.premium = state.user.premium === true;
+  state.user.premium = false; // локальному флагу не доверяем — сверяем его с облаком.
   state.user.avatar = state.user.avatar || '';
   state.user.cover = state.user.cover || '';
   state.user.bio = state.user.bio || '';
@@ -1438,12 +1458,115 @@
     return /^@[a-z0-9_]{3,20}$/.test(normalizeUsername(raw));
   }
 
+  function getKobCloudConfig() {
+    const config = window.KOB_CLOUD_CONFIG || {};
+    return {
+      supabaseUrl: String(config.supabaseUrl || '').replace(/\\/+$/, ''),
+      publishableKey: String(config.publishableKey || '')
+    };
+  }
+
+  function isKobCloudConfigured() {
+    const config = getKobCloudConfig();
+    return /^https:\\/\\/[a-z0-9-]+\\.supabase\\.co$/i.test(config.supabaseUrl)
+      && config.publishableKey.length > 10;
+  }
+
+  async function callKobCloudFunction(functionName, payload, extraHeaders = {}) {
+    if (!isKobCloudConfigured()) throw new Error('cloud_not_configured');
+    const config = getKobCloudConfig();
+    const response = await fetch(config.supabaseUrl + '/functions/v1/' + functionName, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': config.publishableKey,
+        'Authorization': 'Bearer ' + config.publishableKey,
+        ...extraHeaders
+      },
+      body: JSON.stringify(payload)
+    });
+    let result = {};
+    try { result = await response.json(); } catch {}
+    if (!response.ok) {
+      const error = new Error(result.error || 'cloud_request_failed');
+      error.code = result.error || 'cloud_request_failed';
+      throw error;
+    }
+    return result;
+  }
+
+  function giveawayErrorMessage(error) {
+    const code = error && (error.code || error.message) || '';
+    const messages = {
+      cloud_not_configured: 'Облачная активация ещё не подключена. Нужно настроить KOB Cloud.',
+      code_invalid_or_used: 'Код уже забрали или его не существует. Кто-то оказался быстрее!',
+      invalid_code_format: 'Проверь формат кода. Пример: KOB-XXXXX-XXXXX-XXXXX-XXXXX.',
+      invalid_account_data: 'Не удалось проверить аккаунт KOB. Обнови страницу и попробуй снова.',
+      account_key_mismatch: 'Ключ аккаунта не совпадает. Открой KOB на устройстве, где создавался аккаунт.',
+      account_already_premium: 'У этого аккаунта Premium уже активирован.',
+      username_already_registered: 'Этот username уже закреплён за другим аккаунтом KOB.',
+      admin_unauthorized: 'Секрет панели неверный или ещё не настроен.',
+      server_not_configured: 'Облачный сервер ещё не настроен.',
+      server_not_configured_or_unavailable: 'Облачный сервис пока не настроен или временно недоступен.'
+    };
+    return messages[code] || 'Не удалось выполнить запрос. Попробуй ещё раз позже.';
+  }
+
+  async function refreshVerifiedPremiumBadges(force = false) {
+    if (!isKobCloudConfigured()) return;
+    if (!force && Date.now() - lastPremiumBadgeSyncAt < 60000) return;
+    lastPremiumBadgeSyncAt = Date.now();
+    const names = [state.user.username].concat(
+      state.chats.filter(chat => !chat.isSaved).map(chat => chat.profile && chat.profile.username || chat.username)
+    );
+    const usernames = Array.from(new Set(names.map(normalizeUsername).filter(isValidUsername))).slice(0, 100);
+    if (!usernames.length) return;
+    try {
+      const result = await callKobCloudFunction('public-premium-status', { usernames });
+      verifiedPremiumUsernames.clear();
+      (result.premiumUsernames || []).forEach(name => verifiedPremiumUsernames.add(String(name).toLowerCase()));
+      if (state.user.premium) verifiedPremiumUsernames.add(state.user.username);
+      renderChatList(document.getElementById('searchInput') ? document.getElementById('searchInput').value : '');
+      renderMessages();
+    } catch (error) {
+      console.warn('KOB Premium badge refresh:', error);
+    }
+  }
+
+  async function syncOwnPremiumStatus() {
+    const status = document.getElementById('giveawayRedeemStatus');
+    if (!isKobCloudConfigured()) {
+      if (status) status.textContent = 'KOB Cloud ещё не подключён. Пока можно подготовить коды, но активировать их получится после настройки облака.';
+      return;
+    }
+    try {
+      const result = await callKobCloudFunction('premium-status', {
+        accountId: state.user.accountId,
+        username: state.user.username,
+        claimKey: premiumClaimKey
+      });
+      if (!result.ok) throw new Error(result.error || 'status_lookup_failed');
+      state.user.premium = result.premium === true;
+      if (state.user.premium) verifiedPremiumUsernames.add(state.user.username);
+      else verifiedPremiumUsernames.delete(state.user.username);
+      saveState();
+      renderAll();
+      await refreshVerifiedPremiumBadges(true);
+      if (status) status.textContent = state.user.premium
+        ? '✨ Premium уже активирован для этого аккаунта навсегда.'
+        : 'Облако подключено. Вставь одноразовый код из Telegram-канала.';
+    } catch (error) {
+      if (status) status.textContent = giveawayErrorMessage(error);
+      console.warn('KOB Premium account sync:', error);
+    }
+  }
+
   // DEV привязан к @kobma8; PREM появляется только при наличии подтверждённого premium-флага.
   // До подключения авторизации/платёжного сервера эти клиентские метки нельзя считать защитой от подделки.
   function getRoleBadgeHtml(profile) {
     const username = normalizeUsername(profile?.username || '');
     if (username === DEVELOPER_USERNAME) return '<span class="role-badge role-dev">DEV</span>';
-    if (profile?.premium === true) return '<span class="role-badge role-prem">PREM</span>';
+    if (verifiedPremiumUsernames.has(username)) return '<span class="role-badge role-prem">PREM</span>';
     return '';
   }
 
