@@ -1460,15 +1460,18 @@
 
   function getKobCloudConfig() {
     const config = window.KOB_CLOUD_CONFIG || {};
+    let supabaseUrl = String(config.supabaseUrl || '').trim();
+    while (supabaseUrl.endsWith('/')) supabaseUrl = supabaseUrl.slice(0, -1);
     return {
-      supabaseUrl: String(config.supabaseUrl || '').replace(/\\/+$/, ''),
-      publishableKey: String(config.publishableKey || '')
+      supabaseUrl,
+      publishableKey: String(config.publishableKey || '').trim()
     };
   }
 
   function isKobCloudConfigured() {
     const config = getKobCloudConfig();
-    return /^https:\\/\\/[a-z0-9-]+\\.supabase\\.co$/i.test(config.supabaseUrl)
+    return config.supabaseUrl.startsWith('https://')
+      && config.supabaseUrl.endsWith('.supabase.co')
       && config.publishableKey.length > 10;
   }
 
@@ -2882,7 +2885,8 @@
   function generateLinkCode() {
     const payload = {
       user: state.user,
-      chats: state.chats
+      chats: state.chats,
+      premiumClaimKey
     };
     return 'KOB_LINK:' + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
   }
@@ -2999,6 +3003,12 @@
         });
       }
 
+      if (!/^[a-f0-9]{64}$/.test(imported.premiumClaimKey || '')) {
+        alert('Этот код привязки создан старой версией KOB. Обнови первое устройство и создай новый код привязки.');
+        return;
+      }
+      premiumClaimKey = imported.premiumClaimKey;
+      localStorage.setItem(PREMIUM_CLAIM_KEY_KEY, premiumClaimKey);
       state.user = imported.user;
       state.user.devices = devices;
       state.user.wallpaperPreset = state.user.wallpaperPreset || 'default';
@@ -3020,7 +3030,8 @@
 
   // Экспорт и импорт файла аккаунта
   document.getElementById('exportFileBtn').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const backup = { ...state, premiumClaimKey };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -3037,6 +3048,12 @@
       try {
         const loaded = JSON.parse(ev.target.result);
         if (loaded && loaded.user && loaded.chats) {
+          if (loaded.premiumClaimKey && /^[a-f0-9]{64}$/.test(loaded.premiumClaimKey)) {
+            premiumClaimKey = loaded.premiumClaimKey;
+            localStorage.setItem(PREMIUM_CLAIM_KEY_KEY, premiumClaimKey);
+          } else {
+            alert('В старой резервной копии нет ключа облачного аккаунта. Данные восстановятся, но для переноса Premium используй новую копию или код привязки.');
+          }
           state = loaded;
           state.user.wallpaperPreset = state.user.wallpaperPreset || 'default';
           state.user.wallpaperImage = state.user.wallpaperImage || '';
