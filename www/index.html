@@ -1772,6 +1772,20 @@
   }
 </style>
 
+
+
+<style id="kob-premium-finish">
+  :root { --glass-line: rgba(224,235,255,.23); --glass-shadow: 0 24px 70px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.15); }
+  body { background-attachment: fixed !important; }
+  #app, .app, .app-container, .main-container { position:relative; }
+  #netModeBadge { border:1px solid rgba(255,255,255,.16)!important; border-radius:999px!important; padding:7px 12px!important; background:linear-gradient(135deg,rgba(100,155,255,.20),rgba(174,112,255,.13))!important; box-shadow:inset 0 1px rgba(255,255,255,.12),0 8px 24px rgba(0,0,0,.18)!important; backdrop-filter:blur(22px) saturate(165%); -webkit-backdrop-filter:blur(22px) saturate(165%); }
+  button, .btn { transition:transform .18s ease,filter .18s ease,box-shadow .18s ease!important; }
+  button:active, .btn:active { transform:scale(.97)!important; filter:brightness(1.12); }
+  input, textarea, select { border-color:rgba(193,211,255,.18)!important; box-shadow:inset 0 1px 0 rgba(255,255,255,.045)!important; }
+  .modal, .modal-content, .settings-panel, .profile-card { border:1px solid var(--glass-line)!important; box-shadow:var(--glass-shadow)!important; backdrop-filter:blur(28px) saturate(175%); -webkit-backdrop-filter:blur(28px) saturate(175%); }
+  @media (max-width:700px) { #netModeBadge { max-width: min(58vw,260px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } }
+  @media (prefers-reduced-motion:no-preference) { .modal, .modal-content { animation:kobGlassEnter .24s cubic-bezier(.2,.8,.2,1); } @keyframes kobGlassEnter { from { opacity:0; transform:translateY(9px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } } }
+</style>
 </head>
 <body>
 
@@ -2352,6 +2366,23 @@
       this.pendingTimer = setInterval(() => this.flushPendingMessages(), 8000);
       this.localChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('kob_local_bus_v4') : null;
       this.initLocalChannel();
+      // Показываем реальное состояние системного подключения Android.
+      this.handleBrowserOffline = () => {
+        if (this.retryTimer) { clearTimeout(this.retryTimer); this.retryTimer = null; }
+        if (this.connectWatchdog) { clearTimeout(this.connectWatchdog); this.connectWatchdog = null; }
+        const peer = this.peer;
+        this.peer = null;
+        if (peer && !peer.destroyed) { try { peer.destroy(); } catch {} }
+        this.setBadge('Нет интернета — проверьте подключение', false);
+      };
+      this.handleBrowserOnline = () => {
+        this.setBadge('Интернет появился — подключаемся…', false);
+        this.retryAttempt = 0;
+        this.connect();
+      };
+      window.addEventListener('offline', this.handleBrowserOffline);
+      window.addEventListener('online', this.handleBrowserOnline);
+      if (navigator.onLine === false) this.handleBrowserOffline();
     }
 
     pendingStorageKey() {
@@ -2410,7 +2441,12 @@
       this.retryAttempt += 1;
       const delay = Math.min(30000, 2000 * Math.pow(2, Math.min(this.retryAttempt - 1, 4)));
       const seconds = Math.round(delay / 1000);
-      this.setBadge(`Нет связи (${reason}). Повтор через ${seconds} с`, false);
+      if (navigator.onLine === false) {
+        this.setBadge('Нет интернета — ожидаем подключение', false);
+        this.retryTimer = setTimeout(() => { this.retryTimer = null; }, delay);
+        return;
+      }
+      this.setBadge(`Нет связи с сервером (${reason}). Повтор через ${seconds} с`, false);
       this.retryTimer = setTimeout(() => {
         this.retryTimer = null;
         const peer = this.peer;
@@ -2435,6 +2471,10 @@
     }
 
     connect() {
+      if (navigator.onLine === false) {
+        this.setBadge('Нет интернета — проверьте подключение', false);
+        return;
+      }
       if (typeof Peer === 'undefined') {
         this.setBadge('Ошибка: библиотека PeerJS не загрузилась', false);
         return;
@@ -2480,7 +2520,7 @@
         if (this.connectWatchdog) clearTimeout(this.connectWatchdog);
         this.connectWatchdog = setTimeout(() => {
           if (this.peer === peer && !peer.open && !peer.destroyed) {
-            this.setBadge('Сервер не ответил за 15 с (timeout)', false);
+            this.setBadge(navigator.onLine === false ? 'Нет интернета — проверьте подключение' : 'Нет связи с сервером — повторяем подключение', false);
             try { peer.destroy(); } catch {}
             this.peer = null;
             this.scheduleReconnect('тайм-аут сервера');
