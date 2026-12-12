@@ -1644,6 +1644,134 @@
   }
 </style>
 
+
+<style id="kob-liquid-glass">
+  :root {
+    --glass-line: rgba(224, 233, 255, .17);
+    --glass-fill: rgba(24, 35, 62, .48);
+    --glass-highlight: rgba(255,255,255,.13);
+    --glass-shadow: 0 18px 55px rgba(0,0,0,.26), inset 0 1px 0 rgba(255,255,255,.10);
+  }
+  html, body {
+    background:
+      radial-gradient(ellipse at 12% 8%, rgba(101,143,255,.23), transparent 34%),
+      radial-gradient(ellipse at 88% 82%, rgba(175,105,255,.18), transparent 35%),
+      radial-gradient(ellipse at 50% 110%, rgba(68,207,208,.10), transparent 42%),
+      #080d19 !important;
+  }
+  body:before {
+    content:""; position:fixed; inset:-20%; pointer-events:none; z-index:0;
+    background: radial-gradient(circle at 30% 25%,rgba(124,158,255,.10),transparent 25%),
+                radial-gradient(circle at 75% 68%,rgba(191,132,255,.09),transparent 28%);
+    filter: blur(35px);
+  }
+  .app { position:relative; isolation:isolate; background:transparent !important; }
+  .sidebar, .chat-area { background:transparent !important; }
+  .sidebar {
+    position:relative;
+    background:linear-gradient(155deg,rgba(25,37,66,.72),rgba(10,17,33,.78)) !important;
+    border-right:1px solid var(--glass-line) !important;
+    box-shadow:12px 0 50px rgba(0,0,0,.22),inset -1px 0 0 rgba(255,255,255,.035) !important;
+    backdrop-filter:blur(30px) saturate(155%);
+    -webkit-backdrop-filter:blur(30px) saturate(155%);
+  }
+  .sidebar-header, .sidebar-footer {
+    background:linear-gradient(120deg,rgba(255,255,255,.055),rgba(255,255,255,.012)) !important;
+    border-color:var(--glass-line) !important;
+  }
+  .chat-area {
+    background:radial-gradient(ellipse at 55% 0%,rgba(111,139,255,.12),transparent 48%) !important;
+  }
+  .chat-header {
+    background:linear-gradient(110deg,rgba(35,48,82,.58),rgba(20,29,53,.48)) !important;
+    border-bottom:1px solid var(--glass-line) !important;
+    box-shadow:0 12px 34px rgba(0,0,0,.13),inset 0 1px 0 rgba(255,255,255,.08) !important;
+    backdrop-filter:blur(28px) saturate(170%);
+    -webkit-backdrop-filter:blur(28px) saturate(170%);
+  }
+  .chat-item { border-color:transparent !important; }
+  .chat-item.active {
+    background:linear-gradient(115deg,rgba(126,157,255,.24),rgba(184,139,255,.13)) !important;
+    border:1px solid rgba(185,202,255,.24) !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 28px rgba(0,0,0,.15) !important;
+    backdrop-filter:blur(18px);
+  }
+  .search-box input, .input-bar input {
+    background:rgba(255,255,255,.055) !important;
+    border:1px solid rgba(211,224,255,.15) !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 5px 18px rgba(0,0,0,.10) !important;
+  }
+  .tool-btn, .icon-btn, .net-badge, .balance-pill, .brand-badge {
+    background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.035)) !important;
+    border:1px solid rgba(219,229,255,.19) !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 6px 18px rgba(0,0,0,.12) !important;
+    backdrop-filter:blur(16px) saturate(150%);
+    -webkit-backdrop-filter:blur(16px) saturate(150%);
+  }
+  .tool-btn:hover, .icon-btn:hover { background:rgba(151,174,255,.22) !important; }
+  .avatar {
+    border:1px solid rgba(255,255,255,.22) !important;
+    box-shadow:0 8px 24px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.22) !important;
+  }
+  .messages {
+    background-image:radial-gradient(rgba(185,203,255,.075) .8px,transparent .8px) !important;
+  }
+  .msg.in {
+    background:linear-gradient(145deg,rgba(47,64,99,.70),rgba(25,39,66,.68)) !important;
+    border:1px solid rgba(213,226,255,.15) !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 9px 26px rgba(0,0,0,.14) !important;
+    backdrop-filter:blur(18px) saturate(145%);
+    -webkit-backdrop-filter:blur(18px) saturate(145%);
+  }
+  .msg.out {
+    background:linear-gradient(135deg,rgba(91,126,220,.88),rgba(102,91,190,.78)) !important;
+    border:1px solid rgba(214,225,255,.25) !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 10px 30px rgba(55,78,165,.22) !important;
+    backdrop-filter:blur(16px);
+  }
+  .input-bar {
+    background:linear-gradient(110deg,rgba(30,43,72,.72),rgba(17,26,48,.72)) !important;
+    border-top:1px solid var(--glass-line) !important;
+    box-shadow:0 -12px 38px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.07) !important;
+    backdrop-filter:blur(30px) saturate(165%) !important;
+    -webkit-backdrop-filter:blur(30px) saturate(165%) !important;
+  }
+  .send-btn {
+    background:linear-gradient(135deg,#9cb8ff,#8e83f2 58%,#b58cf6) !important;
+    border:1px solid rgba(255,255,255,.36) !important;
+    box-shadow:0 7px 22px rgba(111,132,245,.36),inset 0 1px 0 rgba(255,255,255,.42) !important;
+  }
+  .modal-backdrop { background:rgba(4,8,18,.62) !important; backdrop-filter:blur(13px); }
+  .modal {
+    background:linear-gradient(145deg,rgba(37,51,82,.91),rgba(15,23,43,.94)) !important;
+    border:1px solid rgba(224,233,255,.22) !important;
+    box-shadow:0 28px 90px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.14) !important;
+    backdrop-filter:blur(34px) saturate(165%);
+    -webkit-backdrop-filter:blur(34px) saturate(165%);
+  }
+  .tabs, .device-card, .premium-card, .pin-security-card, .gift-store-grid > *, .profile-fields > * {
+    background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.025)) !important;
+    border:1px solid rgba(215,228,255,.14) !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08) !important;
+  }
+  .modal input, .modal textarea, .tab-btn.active, .btn-primary {
+    border:1px solid rgba(222,232,255,.20) !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 5px 16px rgba(0,0,0,.12);
+  }
+  button { transition:transform .18s ease,filter .18s ease,background .18s ease !important; }
+  button:active { filter:brightness(1.13); }
+  @media (max-width: 700px) {
+    .sidebar { background:linear-gradient(160deg,rgba(24,36,64,.94),rgba(9,15,29,.96)) !important; }
+    .chat-header { min-height:68px; padding:10px 12px; }
+    .input-bar { padding-left:10px; padding-right:10px; }
+    .msg { max-width:86%; }
+    .modal { border-radius:24px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *:before, *:after { transition:none !important; animation:none !important; scroll-behavior:auto !important; }
+  }
+</style>
+
 </head>
 <body>
 
