@@ -1,0 +1,40 @@
+services:
+  peerjs:
+    build: .
+    restart: unless-stopped
+    environment:
+      PORT: "9000"
+      TRUST_PROXY: "true"
+    expose:
+      - "9000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:9000/peerjs/id').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      KOB_SIGNALING_DOMAIN: ${KOB_SIGNALING_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      peerjs:
+        condition: service_healthy
+
+volumes:
+  caddy_data:
+  caddy_config:
