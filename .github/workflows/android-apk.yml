@@ -45,14 +45,26 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import xml.etree.ElementTree as ET
           p = Path('android/app/src/main/AndroidManifest.xml')
           s = p.read_text()
-          marker = '<manifest'
-          insert = '\\n    <uses-permission android:name="android.permission.INTERNET" />\\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />'
-          if 'android.permission.INTERNET' not in s:
-              pos = s.find('>') + 1
-              s = s[:pos] + insert + s[pos:]
-          p.write_text(s)
+          permissions = (
+              'android.permission.INTERNET',
+              'android.permission.ACCESS_NETWORK_STATE',
+          )
+          missing = [name for name in permissions if f'android:name="{name}"' not in s]
+          if missing:
+              tags = ''.join('    <uses-permission android:name="' + name + '" />' + chr(10) for name in missing)
+              marker = '    <application'
+              if marker not in s:
+                  raise SystemExit('AndroidManifest.xml: application tag not found')
+              s = s.replace(marker, tags + marker, 1)
+              p.write_text(s)
+          ET.parse(p)
+          for name in permissions:
+              if f'android:name="{name}"' not in p.read_text():
+                  raise SystemExit(f'Missing Android permission: {name}')
+          print('Android network permissions verified.')
           PY
 
       - name: Sync web assets

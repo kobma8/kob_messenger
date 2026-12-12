@@ -1786,6 +1786,30 @@
   @media (max-width:700px) { #netModeBadge { max-width: min(58vw,260px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } }
   @media (prefers-reduced-motion:no-preference) { .modal, .modal-content { animation:kobGlassEnter .24s cubic-bezier(.2,.8,.2,1); } @keyframes kobGlassEnter { from { opacity:0; transform:translateY(9px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } } }
 </style>
+
+<style id="kob-v2-polish">
+  .accent-picker,.p2p-diagnostics-card{
+    margin:12px 0;padding:14px;border:1px solid color-mix(in srgb,var(--accent),transparent 72%);
+    border-radius:17px;background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 12px 28px rgba(0,0,0,.14);
+    backdrop-filter:blur(22px) saturate(155%);-webkit-backdrop-filter:blur(22px) saturate(155%);
+  }
+  .accent-picker label{display:block;color:var(--text-secondary);font-size:12px;margin-bottom:8px}
+  .accent-picker-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .accent-picker-controls input[type=color]{width:48px!important;height:40px!important;padding:3px!important;margin:0!important;border-radius:11px!important;background:rgba(255,255,255,.08)!important;cursor:pointer}
+  .accent-picker-controls span{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--text-primary);min-width:76px}
+  .accent-picker-controls button{margin-left:auto}
+  .p2p-diagnostics-card strong{display:block;font-size:14px;margin-bottom:7px}
+  .p2p-diagnostics-card p{margin-bottom:10px}
+  .p2p-diagnostics-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .p2p-diagnostics-actions button{flex:1;min-width:135px}
+  .p2p-diagnostics-output{margin-top:11px;padding:10px 11px;border-radius:12px;background:rgba(4,9,20,.34);border:1px solid rgba(255,255,255,.08);font-size:12px;line-height:1.5;color:#dce7ff;overflow-wrap:anywhere}
+  .chat-item.active{box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 26px color-mix(in srgb,var(--accent),transparent 88%)}
+  .send-btn,.btn-primary,.tab-btn.active{box-shadow:0 6px 20px color-mix(in srgb,var(--accent),transparent 78%)}
+  #netModeBadge{border-color:color-mix(in srgb,var(--accent),transparent 70%)!important;background:linear-gradient(135deg,color-mix(in srgb,var(--accent),transparent 82%),rgba(255,255,255,.035))!important}
+  .profile-preview-avatar img,.avatar img{object-fit:cover}
+  @media(max-width:420px){.accent-picker-controls button{margin-left:0}.p2p-diagnostics-actions button{min-width:100%}}
+</style>
 </head>
 <body>
 
@@ -1894,6 +1918,14 @@
         <button class="theme-swatch" type="button" data-theme="sunset" aria-label="Закат"></button>
         <button class="theme-swatch" type="button" data-theme="mono" aria-label="Графит"></button>
       </div>
+      <div class="accent-picker">
+        <label for="customAccentColor">Свой акцентный цвет</label>
+        <div class="accent-picker-controls">
+          <input type="color" id="customAccentColor" value="#83a6ff" aria-label="Выбрать акцентный цвет">
+          <span id="customAccentValue">#83A6FF</span>
+          <button class="profile-file-btn" id="resetAccentColorBtn" type="button">Цвет темы</button>
+        </div>
+      </div>
       <div class="modal-actions">
         <button class="btn btn-cancel" onclick="closeModal('profileModal')">Закрыть</button>
         <button class="btn btn-primary" id="saveProfileConfirm">Сохранить профиль</button>
@@ -1964,6 +1996,15 @@
 
     <div class="tab-pane" id="tabDevices">
       <p>На один аккаунт могут зайти максимум <b>2 устройства</b>. На обоих устройствах нужен интернет и открытая вкладка приложения. Эта версия пока использует прямое P2P-соединение без постоянного сервера хранения сообщений.</p>
+      <div class="p2p-diagnostics-card">
+        <strong>Проверка P2P-соединения</strong>
+        <p>Проверяется доступность сервера сигнализации PeerJS и состояние подключения этого устройства.</p>
+        <div class="p2p-diagnostics-actions">
+          <button class="btn btn-primary" id="runP2pDiagnosticsBtn" type="button">Проверить соединение</button>
+          <button class="btn btn-cancel" id="reconnectP2pBtn" type="button">Переподключить</button>
+        </div>
+        <div id="p2pDiagnosticsOutput" class="p2p-diagnostics-output" aria-live="polite">Проверка ещё не запускалась.</div>
+      </div>
       <div id="devicesList"></div>
       <label>Код входа для второго устройства:</label>
       <textarea id="linkCodeOutput" rows="2" readonly></textarea>
@@ -2074,6 +2115,7 @@
 
 <script>
   const STORAGE_KEY = 'kob_account_v4';
+  const DEFAULT_AVATAR_URL = './assets/kob-neon-avatar.jpg';
   const DEVICE_ID_KEY = 'kob_device_uid_v4';
   const MAX_DEVICES = 2;
   const DEVELOPER_USERNAME = '@kobma8';
@@ -2129,7 +2171,7 @@
         username: uname,
         stars: 100,
         premium: false, // выставляется только после серверной проверки оплаты
-        avatar: '',
+        avatar: DEFAULT_AVATAR_URL,
         cover: '',
         bio: '',
         theme: 'ocean',
@@ -2165,7 +2207,8 @@
   if (typeof state.user.stars !== 'number') state.user.stars = 100;
   state.user.premium = false; // локальному флагу не доверяем — сверяем его с облаком.
   verifiedOwnPremium = false;
-  state.user.avatar = state.user.avatar || '';
+  state.user.avatar = state.user.avatar || DEFAULT_AVATAR_URL;
+  state.user.accentColor = /^#[0-9a-f]{6}$/i.test(state.user.accentColor || '') ? state.user.accentColor : '';
   state.user.cover = state.user.cover || '';
   state.user.bio = state.user.bio || '';
   state.user.theme = state.user.theme || 'ocean';
@@ -2336,12 +2379,12 @@
   }
 
   function getPublicProfile() {
-    return { name: state.user.name, username: state.user.username, bio: state.user.bio || '', avatar: state.user.avatar || '', cover: state.user.cover || '', theme: state.user.theme || 'ocean', premium: state.user.premium === true };
+    return { name: state.user.name, username: state.user.username, bio: state.user.bio || '', avatar: state.user.avatar || DEFAULT_AVATAR_URL, cover: state.user.cover || '', theme: state.user.theme || 'ocean', accentColor: state.user.accentColor || '', premium: state.user.premium === true };
   }
 
   function applyPublicProfile(chat, profile) {
     if (!chat || !profile) return;
-    chat.profile = { name: profile.name || chat.name, username: profile.username || chat.username, bio: profile.bio || '', avatar: profile.avatar || '', cover: profile.cover || '', theme: profile.theme || 'ocean', premium: profile.premium === true };
+    chat.profile = { name: profile.name || chat.name, username: profile.username || chat.username, bio: profile.bio || '', avatar: profile.avatar || DEFAULT_AVATAR_URL, cover: profile.cover || '', theme: profile.theme || 'ocean', accentColor: profile.accentColor || '', premium: profile.premium === true };
     if (profile.name) chat.name = profile.name;
   }
 
@@ -2362,6 +2405,7 @@
       this.retryAttempt = 0;
       this.retryTimer = null;
       this.connectWatchdog = null;
+      this.lastPeerError = null;
       this.pendingMessages = this.loadPendingMessages();
       this.pendingTimer = setInterval(() => this.flushPendingMessages(), 8000);
       this.localChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('kob_local_bus_v4') : null;
@@ -2513,7 +2557,16 @@
           port: 443,
           path: '/',
           secure: true,
-          debug: 1
+          pingInterval: 5000,
+          debug: 2,
+          config: {
+            iceServers: [
+              { urls: 'stun:stun.l.google.com:19302' },
+              { urls: 'stun:stun.cloudflare.com:3478' },
+              { urls: 'stun:stun1.l.google.com:19302' }
+            ],
+            sdpSemantics: 'unified-plan'
+          }
         });
         this.peer = peer;
 
@@ -2525,13 +2578,14 @@
             this.peer = null;
             this.scheduleReconnect('тайм-аут сервера');
           }
-        }, 15000);
+        }, 25000);
 
         peer.on('open', () => {
           if (this.peer !== peer) return;
           if (this.connectWatchdog) clearTimeout(this.connectWatchdog);
           this.connectWatchdog = null;
           this.retryAttempt = 0;
+          this.lastPeerError = null;
           if (this.retryTimer) clearTimeout(this.retryTimer);
           this.retryTimer = null;
           this.setBadge(`Онлайн (Устр. ${mySlot}/2)`, true);
@@ -2567,7 +2621,8 @@
         peer.on('error', (err) => {
           if (this.peer !== peer) return;
           const type = err?.type || 'unknown';
-          const detail = err?.message ? ` — ${String(err.message).slice(0, 60)}` : '';
+          const detail = err?.message ? ` — ${String(err.message).slice(0, 100)}` : '';
+          this.lastPeerError = { type, message: String(err?.message || '') };
           console.warn('PeerJS error:', type, err);
 
           if (type === 'peer-unavailable' && pendingCallFallback) {
@@ -2781,6 +2836,7 @@
           state.user.avatar = packet.userProfile.avatar || '';
           state.user.cover = packet.userProfile.cover || '';
           state.user.theme = packet.userProfile.theme || state.user.theme || 'ocean';
+          state.user.accentColor = /^#[0-9a-f]{6}$/i.test(packet.userProfile.accentColor || '') ? packet.userProfile.accentColor : '';
           state.user.premium = packet.userProfile.premium === true;
           applyTheme(state.user.theme);
         }
@@ -2802,6 +2858,51 @@
       }
     }
 
+    reconnectNow() {
+      if (this.retryTimer) { clearTimeout(this.retryTimer); this.retryTimer = null; }
+      if (this.connectWatchdog) { clearTimeout(this.connectWatchdog); this.connectWatchdog = null; }
+      const previousPeer = this.peer;
+      this.peer = null;
+      if (previousPeer && !previousPeer.destroyed) { try { previousPeer.destroy(); } catch {} }
+      this.retryAttempt = 0;
+      this.setBadge('Переподключение к PeerJS…', false);
+      this.connect();
+    }
+
+    async runDiagnostics() {
+      const output = document.getElementById('p2pDiagnosticsOutput');
+      if (output) output.textContent = 'Проверяем подключение к серверу PeerJS…';
+      if (navigator.onLine === false) {
+        if (output) output.textContent = 'Android сообщает, что устройство сейчас офлайн. Включи Wi-Fi или мобильный интернет и повтори проверку.';
+        return;
+      }
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 9000);
+      const startedAt = Date.now();
+      try {
+        const response = await fetch('https://0.peerjs.com/peerjs/id?ts=' + Date.now(), {
+          method: 'GET', cache: 'no-store', signal: controller.signal
+        });
+        const serverId = (await response.text()).trim();
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        if (!serverId || !/^[a-z0-9_-]{4,128}$/i.test(serverId)) throw new Error('Сервер вернул неожиданный ответ');
+        const elapsed = Date.now() - startedAt;
+        if (this.peer && this.peer.open) {
+          if (output) output.textContent = `Сервер PeerJS доступен (${elapsed} мс). Сигнализация этого устройства подключена. Для переписки второе устройство тоже должно быть онлайн.`;
+        } else {
+          const peerState = !this.peer ? 'не запущено' : (this.peer.disconnected ? 'отключено' : (this.peer.destroyed ? 'остановлено' : 'в процессе подключения'));
+          const error = this.lastPeerError;
+          const detail = error ? ` Последняя ошибка PeerJS: ${error.type}${error.message ? ' — ' + error.message : ''}.` : '';
+          if (output) output.textContent = `Интернет и сервер PeerJS доступны (${elapsed} мс), но сигнализация KOB ещё не открылась (состояние: ${peerState}).${detail} Нажми «Переподключить» и проверь, не блокирует ли сеть WebSocket-подключения.`;
+        }
+      } catch (error) {
+        const reason = error && error.name === 'AbortError' ? 'тайм-аут проверки (9 секунд)' : String(error?.message || error);
+        if (output) output.textContent = `Не удалось связаться с сервером PeerJS: ${reason}. Это не обязательно означает отсутствие интернета: возможно, сеть или DNS блокирует доступ к серверу сигнализации.`;
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
     setBadge(text, isOnline) {
       const badge = document.getElementById('netModeBadge');
       const dot = document.getElementById('myNetDot');
@@ -2812,6 +2913,8 @@
   }
 
   const network = new MultiDeviceP2PNetwork();
+  document.getElementById('runP2pDiagnosticsBtn').addEventListener('click', () => network.runDiagnostics());
+  document.getElementById('reconnectP2pBtn').addEventListener('click', () => network.reconnectNow());
 
   function renderChatList(rawQuery = '') {
     const list = document.getElementById('chatList');
@@ -2956,7 +3059,7 @@
     document.getElementById('currentUserLabel').textContent = `${state.user.name} (${state.user.username})`;
     setRoleBadge('currentUserRoleBadge', getPublicProfile());
     const footerAvatar = document.getElementById('footerUserAvatar');
-    footerAvatar.innerHTML = state.user.avatar ? `<img src="${escapeHtml(state.user.avatar)}" alt="">` : escapeHtml((state.user.name || 'K').charAt(0).toUpperCase());
+    footerAvatar.innerHTML = `<img src="${escapeHtml(state.user.avatar || DEFAULT_AVATAR_URL)}" alt="KOB">`;
     footerAvatar.style.background = state.user.theme === 'violet' ? '#6547a8' : state.user.theme === 'mint' ? '#176f70' : state.user.theme === 'sunset' ? '#9b4d48' : state.user.theme === 'mono' ? '#4b5563' : '#315f91';
     document.getElementById('giftStoreBalance').textContent = `⭐ ${state.user.stars ?? 100}`;
     document.getElementById('slotBadge').textContent = `${state.user.devices.length}/${MAX_DEVICES} устр.`;
@@ -3549,11 +3652,28 @@
     sunset:{accent:'#ff9a70',out:'#9b4d48'},
     mono:{accent:'#c1cad6',out:'#4b5563'}
   };
+  function darkenAccent(hex, factor = .56) {
+    const value = /^#([0-9a-f]{6})$/i.exec(hex || '');
+    if (!value) return '#355d9f';
+    const num = parseInt(value[1], 16);
+    const r = Math.round(((num >> 16) & 255) * factor);
+    const g = Math.round(((num >> 8) & 255) * factor);
+    const b = Math.round((num & 255) * factor);
+    return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+  }
   function applyTheme(theme) {
     const palette = THEME_PALETTES[theme] || THEME_PALETTES.ocean;
-    document.documentElement.style.setProperty('--accent', palette.accent);
-    document.documentElement.style.setProperty('--bg-msg-out', palette.out);
-    document.querySelectorAll('.theme-swatch').forEach(el => el.classList.toggle('active', el.dataset.theme === theme));
+    const customAccent = /^#[0-9a-f]{6}$/i.test(state.user.accentColor || '') ? state.user.accentColor : '';
+    const accent = customAccent || palette.accent;
+    document.documentElement.style.setProperty('--accent', accent);
+    document.documentElement.style.setProperty('--bg-msg-out', customAccent ? darkenAccent(accent) : palette.out);
+    document.querySelectorAll('.theme-swatch').forEach(el => el.classList.toggle('active', el.dataset.theme === theme && !customAccent));
+    const picker = document.getElementById('customAccentColor');
+    const value = document.getElementById('customAccentValue');
+    if (picker && picker.value !== accent) picker.value = accent;
+    if (value) value.textContent = accent.toUpperCase();
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.setAttribute('content', accent);
   }
 
   const WALLPAPER_PRESETS = {
@@ -3692,7 +3812,7 @@
     setRoleBadge('profilePreviewRoleBadge', { username, premium: state.user.premium === true });
     document.getElementById('profilePreviewBio').textContent = bio;
     const avatarBox = document.getElementById('profilePreviewAvatar');
-    avatarBox.innerHTML = state.user.avatar ? `<img src="${escapeHtml(state.user.avatar)}" alt="Аватар">` : escapeHtml(name.charAt(0).toUpperCase());
+    avatarBox.innerHTML = `<img src="${escapeHtml(state.user.avatar || DEFAULT_AVATAR_URL)}" alt="Аватар KOB">`;
     const cover = document.getElementById('profilePreviewCover');
     cover.style.backgroundImage = state.user.cover ? `linear-gradient(0deg,rgba(5,11,20,.68),rgba(5,11,20,.08)),url("${state.user.cover}")` : '';
   }
@@ -3744,7 +3864,21 @@
     const btn = e.target.closest('[data-theme]');
     if (!btn) return;
     state.user.theme = btn.dataset.theme;
+    state.user.accentColor = '';
     applyTheme(state.user.theme);
+    saveState();
+  });
+  document.getElementById('customAccentColor').addEventListener('input', e => {
+    const color = String(e.target.value || '').toLowerCase();
+    if (!/^#[0-9a-f]{6}$/.test(color)) return;
+    state.user.accentColor = color;
+    applyTheme(state.user.theme || 'ocean');
+    saveState();
+  });
+  document.getElementById('resetAccentColorBtn').addEventListener('click', () => {
+    state.user.accentColor = '';
+    applyTheme(state.user.theme || 'ocean');
+    saveState();
   });
   document.getElementById('chooseAvatarBtn').addEventListener('click', () => document.getElementById('profileAvatarInput').click());
   document.getElementById('chooseCoverBtn').addEventListener('click', () => document.getElementById('profileCoverInput').click());
@@ -3895,6 +4029,8 @@
       premiumClaimKey = imported.premiumClaimKey;
       localStorage.setItem(PREMIUM_CLAIM_KEY_KEY, premiumClaimKey);
       state.user = imported.user;
+      state.user.avatar = state.user.avatar || DEFAULT_AVATAR_URL;
+      state.user.accentColor = /^#[0-9a-f]{6}$/i.test(state.user.accentColor || '') ? state.user.accentColor : '';
       state.user.devices = devices;
       state.user.wallpaperPreset = state.user.wallpaperPreset || 'default';
       state.user.wallpaperImage = state.user.wallpaperImage || '';
@@ -3941,6 +4077,8 @@
             alert('В старой резервной копии нет ключа облачного аккаунта. Данные восстановятся, но для переноса Premium используй новую копию или код привязки.');
           }
           state = loaded;
+          state.user.avatar = state.user.avatar || DEFAULT_AVATAR_URL;
+          state.user.accentColor = /^#[0-9a-f]{6}$/i.test(state.user.accentColor || '') ? state.user.accentColor : '';
           state.user.wallpaperPreset = state.user.wallpaperPreset || 'default';
           state.user.wallpaperImage = state.user.wallpaperImage || '';
           network.pendingMessages = network.loadPendingMessages();
