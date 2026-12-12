@@ -1814,9 +1814,24 @@
 .legal-documents-card,.delete-account-card{margin:14px 0;padding:15px;border:1px solid var(--glass-line);border-radius:17px;background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.022));box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 12px 28px rgba(0,0,0,.12);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%)}
 .legal-documents-card strong,.delete-account-card strong{display:block;font-size:14px;margin-bottom:8px}.legal-links{display:grid;gap:8px;margin:10px 0}.legal-links a{color:var(--accent);text-decoration:none;font-size:13px;font-weight:650}.legal-contact-warning{color:#ffd18a!important;margin-top:8px!important}.delete-account-card{border-color:rgba(251,100,116,.27)}.delete-account-card .btn-danger{margin-top:5px}.msg-report-btn{border:0;background:transparent;color:var(--text-secondary);padding:0 4px;font-size:13px;cursor:pointer}.msg-report-btn:active{color:var(--accent);transform:scale(1.12)}#reportModal .modal{border:1px solid var(--glass-line);background:linear-gradient(145deg,rgba(27,39,67,.97),rgba(9,15,28,.98))}
 </style>
+<style id="kob-first-launch-registration">
+#kobWelcomeGate{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:22px;background:radial-gradient(circle at 20% 15%,rgba(38,113,255,.28),transparent 42%),radial-gradient(circle at 85% 85%,rgba(151,65,255,.25),transparent 42%),rgba(4,8,18,.94);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+#kobWelcomeGate.visible{display:flex}#kobWelcomeCard{width:min(100%,430px);padding:30px 24px;border:1px solid rgba(160,190,255,.24);border-radius:28px;background:linear-gradient(145deg,rgba(31,48,78,.88),rgba(10,17,32,.94));box-shadow:0 24px 90px rgba(0,0,0,.5),inset 0 1px rgba(255,255,255,.12)}
+#kobWelcomeMark{width:76px;height:76px;margin:0 auto 18px;border-radius:24px;display:grid;place-items:center;font-size:48px;font-weight:900;color:#eaf4ff;background:radial-gradient(circle at 35% 25%,#72e4ff,#326cff 48%,#712eff 85%);box-shadow:0 0 35px rgba(69,135,255,.55),inset 0 1px 8px rgba(255,255,255,.65)}
+#kobWelcomeCard h1{text-align:center;font-size:28px;margin-bottom:8px;color:#f5f8ff}#kobWelcomeCard p{text-align:center;color:#aabbd4;line-height:1.5;margin-bottom:22px;font-size:14px}
+#kobWelcomeCard label{display:block;color:#dce8fa;font-size:13px;margin:14px 0 7px}#kobWelcomeCard input{width:100%;height:50px;border-radius:14px;border:1px solid rgba(160,190,255,.22);background:rgba(5,12,25,.62);color:#fff;padding:0 15px;font-size:16px;outline:none}#kobWelcomeCard input:focus{border-color:var(--accent,#70a7ff);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,#70a7ff) 20%,transparent)}
+#kobWelcomeHint{min-height:18px;margin:9px 0 14px;text-align:left;color:#91a9ca;font-size:12px}#kobWelcomeSubmit{width:100%;height:52px;border:0;border-radius:16px;background:linear-gradient(110deg,#3988ff,#8754f5);color:white;font-weight:750;font-size:16px;box-shadow:0 10px 28px rgba(62,111,255,.3)}
+</style>
 </head>
 <body>
 
+<div id="kobWelcomeGate" role="dialog" aria-modal="true" aria-labelledby="kobWelcomeTitle">
+<form id="kobWelcomeCard"><div id="kobWelcomeMark" aria-hidden="true">K</div>
+<h1 id="kobWelcomeTitle">Добро пожаловать в KOB</h1><p>Создай свой профиль, чтобы начать общаться. Имя увидят собеседники, а @username поможет находить тебя.</p>
+<label for="kobWelcomeName">Твоё имя</label><input id="kobWelcomeName" maxlength="32" minlength="1" autocomplete="nickname" placeholder="Например, Алекс" required>
+<label for="kobWelcomeUsername">Уникальный @username</label><input id="kobWelcomeUsername" maxlength="20" minlength="3" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="alex_kob" pattern="[A-Za-z0-9_]{3,20}" required>
+<div id="kobWelcomeHint">3–20 символов: английские буквы, цифры и _. Username пока сохраняется на этом устройстве.</div>
+<button id="kobWelcomeSubmit" type="submit">Создать профиль</button></form></div>
 <div class="app" id="app">
   <aside class="sidebar">
     <div class="sidebar-header">
@@ -2204,6 +2219,7 @@
         accountId: 'acc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         name: 'Вы',
         username: uname,
+        onboardingComplete: false,
         stars: 100,
         premium: false, // выставляется только после серверной проверки оплаты
         avatar: '',
@@ -4240,8 +4256,31 @@
   renderAll();
   renderGiftStore();
   initPinSecurity();
-  network.connect();
-  syncOwnPremiumStatus();
+  const kobNeedsFirstRegistration = state.user.onboardingComplete !== true;
+  if (kobNeedsFirstRegistration) {
+    const gate = document.getElementById('kobWelcomeGate');
+    const nameField = document.getElementById('kobWelcomeName');
+    const usernameField = document.getElementById('kobWelcomeUsername');
+    const suggested = String(state.user.username || '').replace(/^@/, '').replace(/[^a-z0-9_]/gi, '').slice(0, 20);
+    usernameField.value = suggested.length >= 3 ? suggested : '';
+    gate.classList.add('visible');
+    document.getElementById('kobWelcomeCard').addEventListener('submit', event => {
+      event.preventDefault();
+      const name = nameField.value.trim();
+      const username = usernameField.value.trim().replace(/^@/, '').toLowerCase();
+      const hint = document.getElementById('kobWelcomeHint');
+      if (!name || name.length > 32) { hint.textContent = 'Введи имя длиной от 1 до 32 символов.'; return; }
+      if (!/^[a-z0-9_]{3,20}$/.test(username)) { hint.textContent = 'Username: 3–20 символов, английские буквы, цифры или _.'; return; }
+      state.user.name = name;
+      state.user.username = '@' + username;
+      state.user.onboardingComplete = true;
+      saveState(); renderAll(); gate.classList.remove('visible');
+      network.connect(); syncOwnPremiumStatus();
+    });
+    setTimeout(() => nameField.focus(), 250);
+  } else {
+    network.connect(); syncOwnPremiumStatus();
+  }
   window.addEventListener('online', () => { if (!network.peer || network.peer.destroyed || network.peer.disconnected) network.connect(); });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
