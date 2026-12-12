@@ -1810,6 +1810,10 @@
   .profile-preview-avatar img,.avatar img{object-fit:cover}
   @media(max-width:420px){.accent-picker-controls button{margin-left:0}.p2p-diagnostics-actions button{min-width:100%}}
 </style>
+<style id="kob-rustore-readiness">
+.legal-documents-card,.delete-account-card{margin:14px 0;padding:15px;border:1px solid var(--glass-line);border-radius:17px;background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.022));box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 12px 28px rgba(0,0,0,.12);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%)}
+.legal-documents-card strong,.delete-account-card strong{display:block;font-size:14px;margin-bottom:8px}.legal-links{display:grid;gap:8px;margin:10px 0}.legal-links a{color:var(--accent);text-decoration:none;font-size:13px;font-weight:650}.legal-contact-warning{color:#ffd18a!important;margin-top:8px!important}.delete-account-card{border-color:rgba(251,100,116,.27)}.delete-account-card .btn-danger{margin-top:5px}.msg-report-btn{border:0;background:transparent;color:var(--text-secondary);padding:0 4px;font-size:13px;cursor:pointer}.msg-report-btn:active{color:var(--accent);transform:scale(1.12)}#reportModal .modal{border:1px solid var(--glass-line);background:linear-gradient(145deg,rgba(27,39,67,.97),rgba(9,15,28,.98))}
+</style>
 </head>
 <body>
 
@@ -2032,6 +2036,17 @@
         </div>
         <div class="pin-status" id="pinSettingsStatus" role="status" aria-live="polite"></div>
       </div>
+      <div class="legal-documents-card">
+        <strong>Правила и конфиденциальность</strong>
+        <p>Документы ниже — проектные черновики. До публикации нужно заполнить сведения об операторе, контакт поддержки, сроки хранения и проверить их с ответственным взрослым/юристом.</p>
+        <div class="legal-links"><a href="./legal/terms-of-use.html" target="_blank" rel="noopener">Условия использования</a><a href="./legal/content-policy.html" target="_blank" rel="noopener">Правила контента</a><a href="./legal/privacy-policy.html" target="_blank" rel="noopener">Политика конфиденциальности</a></div>
+        <p class="legal-contact-warning">Контакт поддержки и сервер обработки жалоб пока не настроены.</p>
+      </div>
+      <div class="delete-account-card">
+        <strong>Удалить данные KOB на этом устройстве</strong>
+        <p>Это удалит локальный профиль, переписку, вложения, резервные настройки и PIN с этого устройства. Копии переписки у собеседников, на втором устройстве и в уже экспортированных файлах не удаляются: для этого нужен серверный процесс удаления аккаунта, которого пока нет.</p>
+        <button class="btn btn-danger" type="button" id="deleteAccountBtn">Удалить локальные данные</button>
+      </div>
     </div>
 
     <div class="tab-pane" id="tabWallpaper">
@@ -2079,7 +2094,26 @@
     <h3 id="contactPreviewName">Профиль</h3>
     <p><span id="contactPreviewUsername">@username</span><span id="contactPreviewRoleBadge" class="role-badge-slot"></span></p>
     <p id="contactPreviewBio">Описание профиля</p>
+    <div class="profile-file-row" style="justify-content:center">
+      <button class="profile-file-btn" type="button" id="reportContactBtn">⚑ Пожаловаться</button>
+      <button class="profile-file-btn" type="button" id="toggleBlockContactBtn">Заблокировать</button>
+    </div>
     <div class="modal-actions"><button class="btn btn-primary" onclick="closeModal('contactProfileModal')">Закрыть</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="reportModal">
+  <div class="modal" style="max-width:430px">
+    <h3>Пожаловаться</h3>
+    <p>Жалоба будет сохранена как черновик на этом устройстве. Сервер приёма жалоб и модерация KOB пока не подключены, поэтому черновик не отправляется разработчику.</p>
+    <label for="reportReason">Причина</label>
+    <select id="reportReason" style="width:100%;margin:5px 0 12px;padding:10px;border-radius:10px;background:#16243a;color:var(--text-primary);border:1px solid var(--border)">
+      <option value="spam">Спам или навязчивая реклама</option><option value="harassment">Оскорбления или травля</option><option value="threats">Угрозы или опасное поведение</option><option value="illegal">Незаконный контент</option><option value="privacy">Нарушение приватности</option><option value="copyright">Нарушение авторских прав</option><option value="other">Другое</option>
+    </select>
+    <label for="reportDetails">Подробности (необязательно)</label>
+    <textarea id="reportDetails" rows="3" maxlength="1000" placeholder="Кратко опиши проблему"></textarea>
+    <div id="reportStatus" class="p2p-diagnostics-output" role="status" aria-live="polite">Черновик ещё не создан.</div>
+    <div class="modal-actions"><button class="btn btn-cancel" type="button" id="cancelReportBtn">Отмена</button><button class="btn btn-primary" type="button" id="submitReportBtn">Сохранить жалобу</button></div>
   </div>
 </div>
 
@@ -2115,11 +2149,12 @@
 
 <script>
   const STORAGE_KEY = 'kob_account_v4';
-  const DEFAULT_AVATAR_URL = './assets/kob-neon-avatar.jpg';
   const DEVICE_ID_KEY = 'kob_device_uid_v4';
   const MAX_DEVICES = 2;
   const DEVELOPER_USERNAME = '@kobma8';
   const PREMIUM_CLAIM_KEY_KEY = 'kob_premium_claim_key_v1';
+  const REPORT_OUTBOX_KEY = 'kob_report_outbox_v1';
+  const KOB_SUPPORT_EMAIL = ''; // Заполнить реальным публичным адресом до публикации.
   const verifiedPremiumUsernames = new Set();
   let verifiedOwnPremium = false;
 
@@ -2171,7 +2206,7 @@
         username: uname,
         stars: 100,
         premium: false, // выставляется только после серверной проверки оплаты
-        avatar: DEFAULT_AVATAR_URL,
+        avatar: '',
         cover: '',
         bio: '',
         theme: 'ocean',
@@ -2207,8 +2242,9 @@
   if (typeof state.user.stars !== 'number') state.user.stars = 100;
   state.user.premium = false; // локальному флагу не доверяем — сверяем его с облаком.
   verifiedOwnPremium = false;
-  state.user.avatar = state.user.avatar || DEFAULT_AVATAR_URL;
+  state.user.avatar = state.user.avatar || '';
   state.user.accentColor = /^#[0-9a-f]{6}$/i.test(state.user.accentColor || '') ? state.user.accentColor : '';
+  state.user.blockedUsers = Array.isArray(state.user.blockedUsers) ? state.user.blockedUsers.filter(u => typeof u === 'string') : [];
   state.user.cover = state.user.cover || '';
   state.user.bio = state.user.bio || '';
   state.user.theme = state.user.theme || 'ocean';
@@ -2379,13 +2415,42 @@
   }
 
   function getPublicProfile() {
-    return { name: state.user.name, username: state.user.username, bio: state.user.bio || '', avatar: state.user.avatar || DEFAULT_AVATAR_URL, cover: state.user.cover || '', theme: state.user.theme || 'ocean', accentColor: state.user.accentColor || '', premium: state.user.premium === true };
+    return { name: state.user.name, username: state.user.username, bio: state.user.bio || '', avatar: state.user.avatar || '', cover: state.user.cover || '', theme: state.user.theme || 'ocean', accentColor: state.user.accentColor || '', premium: state.user.premium === true };
   }
 
   function applyPublicProfile(chat, profile) {
     if (!chat || !profile) return;
-    chat.profile = { name: profile.name || chat.name, username: profile.username || chat.username, bio: profile.bio || '', avatar: profile.avatar || DEFAULT_AVATAR_URL, cover: profile.cover || '', theme: profile.theme || 'ocean', accentColor: profile.accentColor || '', premium: profile.premium === true };
+    chat.profile = { name: profile.name || chat.name, username: profile.username || chat.username, bio: profile.bio || '', avatar: profile.avatar || '', cover: profile.cover || '', theme: profile.theme || 'ocean', accentColor: profile.accentColor || '', premium: profile.premium === true };
     if (profile.name) chat.name = profile.name;
+  }
+
+  function normalizedBlockUsername(raw) {
+    const value = normalizeUsername(raw);
+    return isValidUsername(value) ? value : '';
+  }
+  function isUserBlocked(raw) {
+    const username = normalizedBlockUsername(raw);
+    return !!username && Array.isArray(state.user.blockedUsers) && state.user.blockedUsers.includes(username);
+  }
+  function toggleUserBlock(raw) {
+    const username = normalizedBlockUsername(raw);
+    if (!username || username === state.user.username) return false;
+    state.user.blockedUsers = Array.isArray(state.user.blockedUsers) ? state.user.blockedUsers : [];
+    const blocked = state.user.blockedUsers.includes(username);
+    if (blocked) state.user.blockedUsers = state.user.blockedUsers.filter(item => item !== username);
+    else state.user.blockedUsers.push(username);
+    if (!blocked) {
+      const blockedPeerIds = [1, 2].map(slot => toPeerId(username, slot));
+      network.pendingMessages = network.pendingMessages.filter(item => !blockedPeerIds.includes(item.targetPeerId));
+      network.persistPendingMessages();
+      [1, 2].forEach(slot => {
+        const peerId = toPeerId(username, slot);
+        const connection = network.connections[peerId] || network.connecting[peerId];
+        if (connection && typeof connection.close === 'function') { try { connection.close(); } catch {} }
+        delete network.connections[peerId]; delete network.connecting[peerId];
+      });
+    }
+    saveState(); renderAll(); return !blocked;
   }
 
   // Уникальный сетевой ID с учетом слота устройства (1 или 2)
@@ -2712,6 +2777,7 @@
 
     // Отправка сообщения на оба возможных устройства получателя (slot 1 и slot 2) + зеркалирование на своё 2-е устройство
     sendMessageToUser(targetUsername, msgObj, onDeliveredCallback) {
+      if (isUserBlocked(targetUsername)) return;
       const packet = {
         type: 'CHAT_MESSAGE',
         from: state.user.username,
@@ -2758,6 +2824,7 @@
 
     handleIncomingPacket(packet) {
       if (!packet) return;
+      if ((packet.type === 'CHAT_MESSAGE' || packet.type === 'PROFILE_UPDATE') && isUserBlocked(packet.from)) return;
 
       if (packet.type === 'CHAT_MESSAGE' && packet.to === state.user.username) {
         const senderUsername = packet.from;
@@ -2929,7 +2996,8 @@
 
     matchedChats.forEach(chat => {
       const lastMsg = chat.messages[chat.messages.length - 1];
-      const preview = lastMsg ? (lastMsg.out ? 'Вы: ' + lastMsg.text : lastMsg.text) : 'Нет сообщений';
+      const blocked = !chat.isSaved && isUserBlocked(chat.username);
+      const preview = blocked ? 'Вы заблокировали этого пользователя' : (lastMsg ? (lastMsg.out ? 'Вы: ' + lastMsg.text : lastMsg.text) : 'Нет сообщений');
       const time = lastMsg ? lastMsg.time : '';
 
       const item = document.createElement('div');
@@ -2984,6 +3052,7 @@
 
   function startChatWithUsername(username, color) {
     if (!isValidUsername(username)) { alert('Username может содержать только английские буквы, цифры и _.'); return; }
+    if (isUserBlocked(username)) { alert('Этот пользователь заблокирован. Разблокируй его в профиле чата, чтобы открыть переписку.'); return; }
     const chatId = 'user_' + username.replace('@', '');
     let chat = state.chats.find(c => c.id === chatId);
     if (!chat) {
@@ -3015,8 +3084,13 @@
     avatarEl.style.background = chat.color;
     const statusEl = document.getElementById('headerStatusText');
     const dotEl = document.getElementById('connDot');
-    statusEl.textContent = chat.isSaved ? 'сохранено на устройстве' : (chat.profile?.bio || chat.username);
-    dotEl.style.background = chat.isSaved ? '#5288c1' : '#4fae4e';
+    const chatBlocked = !chat.isSaved && isUserBlocked(chat.username);
+    statusEl.textContent = chat.isSaved ? 'сохранено на устройстве' : (chatBlocked ? 'пользователь заблокирован' : (chat.profile?.bio || chat.username));
+    dotEl.style.background = chat.isSaved ? '#5288c1' : (chatBlocked ? '#e05252' : '#4fae4e');
+    const composer = document.getElementById('messageForm');
+    if (composer) composer.querySelectorAll('input,button').forEach(control => { control.disabled = chatBlocked; });
+    document.getElementById('messageInput').placeholder = chatBlocked ? 'Пользователь заблокирован' : 'Напиши что-нибудь…';
+    ['voiceCallBtn','videoCallBtn'].forEach(id => { const control = document.getElementById(id); if (control) control.disabled = chatBlocked; });
     document.getElementById('starsBalance').textContent = `⭐ ${state.user.stars ?? 100}`;
     container.innerHTML = '';
     chat.messages.forEach(msg => {
@@ -3050,6 +3124,13 @@
       const meta=document.createElement('div'); meta.className='msg-meta';
       const time=document.createElement('span'); time.textContent=msg.time; meta.appendChild(time);
       if (msg.out) { const ticks=document.createElement('span'); ticks.className='ticks'; ticks.textContent=msg.delivered?'✓✓':'✓'; meta.appendChild(ticks); }
+      if (!msg.out && !chat.isSaved) {
+        const reportButton = document.createElement('button');
+        reportButton.type = 'button'; reportButton.className = 'msg-report-btn'; reportButton.textContent = '⚑';
+        reportButton.title = 'Пожаловаться на сообщение';
+        reportButton.addEventListener('click', event => { event.stopPropagation(); openReportDialog(chat.username, msg.id, msg.text || ''); });
+        meta.appendChild(reportButton);
+      }
       div.appendChild(meta); container.appendChild(div);
     });
     container.scrollTop = container.scrollHeight;
@@ -3059,7 +3140,7 @@
     document.getElementById('currentUserLabel').textContent = `${state.user.name} (${state.user.username})`;
     setRoleBadge('currentUserRoleBadge', getPublicProfile());
     const footerAvatar = document.getElementById('footerUserAvatar');
-    footerAvatar.innerHTML = `<img src="${escapeHtml(state.user.avatar || DEFAULT_AVATAR_URL)}" alt="KOB">`;
+    footerAvatar.innerHTML = state.user.avatar ? `<img src="${escapeHtml(state.user.avatar)}" alt="">` : escapeHtml((state.user.name || 'K').charAt(0).toUpperCase());
     footerAvatar.style.background = state.user.theme === 'violet' ? '#6547a8' : state.user.theme === 'mint' ? '#176f70' : state.user.theme === 'sunset' ? '#9b4d48' : state.user.theme === 'mono' ? '#4b5563' : '#315f91';
     document.getElementById('giftStoreBalance').textContent = `⭐ ${state.user.stars ?? 100}`;
     document.getElementById('slotBadge').textContent = `${state.user.devices.length}/${MAX_DEVICES} устр.`;
@@ -3077,12 +3158,48 @@
     document.getElementById('contactPreviewBio').textContent = profile.bio || 'Пользователь пока не добавил описание.';
     document.getElementById('contactPreviewAvatar').innerHTML = profile.avatar ? `<img src="${escapeHtml(profile.avatar)}" alt="Аватар">` : escapeHtml((profile.name || chat.name || '?').charAt(0).toUpperCase());
     document.getElementById('contactPreviewCover').style.backgroundImage = profile.cover ? `linear-gradient(0deg,rgba(5,11,20,.65),rgba(5,11,20,.12)),url("${profile.cover}")` : '';
+    document.getElementById('toggleBlockContactBtn').textContent = isUserBlocked(chat.username) ? 'Разблокировать' : 'Заблокировать';
     openModal('contactProfileModal');
   }
   document.getElementById('headerAvatar').addEventListener('click', openContactProfile);
   document.getElementById('headerTitle').addEventListener('click', openContactProfile);
   document.getElementById('headerAvatar').style.cursor = 'pointer';
   document.getElementById('headerTitle').style.cursor = 'pointer';
+
+  let activeReportContext = null;
+  function openReportDialog(username, messageId = '', messageText = '') {
+    activeReportContext = { username: normalizedBlockUsername(username), messageId: String(messageId || ''), messageText: String(messageText || '').slice(0, 1000) };
+    document.getElementById('reportReason').value = 'other'; document.getElementById('reportDetails').value = '';
+    document.getElementById('submitReportBtn').disabled = false;
+    document.getElementById('reportStatus').textContent = `Объект жалобы: ${activeReportContext.username}${activeReportContext.messageId ? ' · сообщение ' + activeReportContext.messageId : ''}. Жалоба останется локальным черновиком.`;
+    openModal('reportModal');
+  }
+  document.getElementById('cancelReportBtn').addEventListener('click', () => closeModal('reportModal'));
+  document.getElementById('submitReportBtn').addEventListener('click', () => {
+    if (!activeReportContext || !activeReportContext.username) { document.getElementById('reportStatus').textContent = 'Не удалось определить пользователя для жалобы.'; return; }
+    const report = { id: 'report_' + Date.now() + '_' + Math.random().toString(36).slice(2,8), createdAt: new Date().toISOString(), reporter: state.user.username, reportedUser: activeReportContext.username, messageId: activeReportContext.messageId, messageText: activeReportContext.messageText, reason: document.getElementById('reportReason').value, details: document.getElementById('reportDetails').value.trim().slice(0,1000), delivery: 'local-draft' };
+    try {
+      let outbox = []; try { outbox = JSON.parse(localStorage.getItem(REPORT_OUTBOX_KEY) || '[]'); } catch {}
+      if (!Array.isArray(outbox)) outbox = []; outbox.push(report);
+      localStorage.setItem(REPORT_OUTBOX_KEY, JSON.stringify(outbox.slice(-100)));
+      document.getElementById('reportStatus').textContent = KOB_SUPPORT_EMAIL ? 'Черновик сохранён. Откроется почтовое приложение, где письмо нужно отправить вручную.' : 'Черновик сохранён только на этом устройстве. Он не отправлен и пока не может быть рассмотрен модератором KOB.';
+      if (KOB_SUPPORT_EMAIL) {
+        const body = encodeURIComponent('Пользователь: ' + report.reportedUser + '\nПричина: ' + report.reason + '\nПодробности: ' + report.details + '\nID сообщения: ' + report.messageId);
+        window.location.href = 'mailto:' + encodeURIComponent(KOB_SUPPORT_EMAIL) + '?subject=' + encodeURIComponent('Жалоба KOB ' + report.id) + '&body=' + body;
+      }
+      document.getElementById('submitReportBtn').disabled = true;
+    } catch (error) { document.getElementById('reportStatus').textContent = 'Не удалось сохранить черновик: ' + String(error?.message || error); }
+  });
+  document.getElementById('reportContactBtn').addEventListener('click', () => {
+    const chat = state.chats.find(c => c.id === state.activeChatId); if (!chat || chat.isSaved) return;
+    closeModal('contactProfileModal'); openReportDialog(chat.username);
+  });
+  document.getElementById('toggleBlockContactBtn').addEventListener('click', () => {
+    const chat = state.chats.find(c => c.id === state.activeChatId); if (!chat || chat.isSaved) return;
+    const blocked = toggleUserBlock(chat.username);
+    document.getElementById('toggleBlockContactBtn').textContent = blocked ? 'Разблокировать' : 'Заблокировать';
+    document.getElementById('contactPreviewBio').textContent = blocked ? 'Пользователь заблокирован на этом устройстве.' : (chat.profile?.bio || 'Пользователь пока не добавил описание.');
+  });
 
   function selectChat(chatId) {
     state.activeChatId = chatId;
@@ -3120,6 +3237,7 @@
 
     const chat = state.chats.find(c => c.id === state.activeChatId);
     if (!chat) return;
+    if (!chat.isSaved && isUserBlocked(chat.username)) { alert('Нельзя отправить сообщение: пользователь заблокирован.'); return; }
 
     const newMsg = {
       id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
@@ -3153,6 +3271,7 @@
   function sendRichMessage(msg) {
     const chat = state.chats.find(c => c.id === state.activeChatId);
     if (!chat) return;
+    if (!chat.isSaved && isUserBlocked(chat.username)) { alert('Нельзя отправить сообщение: пользователь заблокирован.'); return; }
     msg.id = msg.id || (Date.now() + '_' + Math.random().toString(36).slice(2,7));
     msg.sender = state.user.name; msg.time = getTimeNow(); msg.out = true;
     msg.delivered = chat.isSaved; msg.reactions = [];
@@ -3506,6 +3625,22 @@
   function openModal(id) { document.getElementById(id).classList.add('open'); }
   function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
+  function deleteLocalAccountData() {
+    if (!confirm('Удалить локальные данные KOB на этом устройстве? Переписка у других людей и экспортированные копии не будут удалены. Это действие нельзя отменить.')) return;
+    try {
+      if (network.retryTimer) clearTimeout(network.retryTimer);
+      if (network.connectWatchdog) clearTimeout(network.connectWatchdog);
+      if (network.pendingTimer) clearInterval(network.pendingTimer);
+      Object.values(network.connections || {}).forEach(conn => { try { conn.close(); } catch {} });
+      Object.values(network.connecting || {}).forEach(conn => { try { conn.close(); } catch {} });
+      if (network.peer && !network.peer.destroyed) { try { network.peer.destroy(); } catch {} }
+      if (network.localChannel) { try { network.localChannel.close(); } catch {} }
+      const keys = []; for (let i=0;i<localStorage.length;i++) { const key=localStorage.key(i); if (key && key.startsWith('kob_')) keys.push(key); }
+      keys.forEach(key => localStorage.removeItem(key)); location.reload();
+    } catch (error) { alert('Не удалось удалить локальные данные: ' + String(error?.message || error)); }
+  }
+  document.getElementById('deleteAccountBtn').addEventListener('click', deleteLocalAccountData);
+
 
   // Локальная PIN-блокировка этого браузера/устройства. Это не серверная 2FA.
   const PIN_GUARD_KEY = 'kob_pin_guard_v1';
@@ -3812,7 +3947,7 @@
     setRoleBadge('profilePreviewRoleBadge', { username, premium: state.user.premium === true });
     document.getElementById('profilePreviewBio').textContent = bio;
     const avatarBox = document.getElementById('profilePreviewAvatar');
-    avatarBox.innerHTML = `<img src="${escapeHtml(state.user.avatar || DEFAULT_AVATAR_URL)}" alt="Аватар KOB">`;
+    avatarBox.innerHTML = state.user.avatar ? `<img src="${escapeHtml(state.user.avatar)}" alt="Аватар">` : escapeHtml(name.charAt(0).toUpperCase());
     const cover = document.getElementById('profilePreviewCover');
     cover.style.backgroundImage = state.user.cover ? `linear-gradient(0deg,rgba(5,11,20,.68),rgba(5,11,20,.08)),url("${state.user.cover}")` : '';
   }
@@ -4029,8 +4164,9 @@
       premiumClaimKey = imported.premiumClaimKey;
       localStorage.setItem(PREMIUM_CLAIM_KEY_KEY, premiumClaimKey);
       state.user = imported.user;
-      state.user.avatar = state.user.avatar || DEFAULT_AVATAR_URL;
+      state.user.avatar = state.user.avatar || '';
       state.user.accentColor = /^#[0-9a-f]{6}$/i.test(state.user.accentColor || '') ? state.user.accentColor : '';
+      state.user.blockedUsers = Array.isArray(state.user.blockedUsers) ? state.user.blockedUsers : [];
       state.user.devices = devices;
       state.user.wallpaperPreset = state.user.wallpaperPreset || 'default';
       state.user.wallpaperImage = state.user.wallpaperImage || '';
@@ -4077,8 +4213,9 @@
             alert('В старой резервной копии нет ключа облачного аккаунта. Данные восстановятся, но для переноса Premium используй новую копию или код привязки.');
           }
           state = loaded;
-          state.user.avatar = state.user.avatar || DEFAULT_AVATAR_URL;
+          state.user.avatar = state.user.avatar || '';
           state.user.accentColor = /^#[0-9a-f]{6}$/i.test(state.user.accentColor || '') ? state.user.accentColor : '';
+          state.user.blockedUsers = Array.isArray(state.user.blockedUsers) ? state.user.blockedUsers : [];
           state.user.wallpaperPreset = state.user.wallpaperPreset || 'default';
           state.user.wallpaperImage = state.user.wallpaperImage || '';
           network.pendingMessages = network.loadPendingMessages();

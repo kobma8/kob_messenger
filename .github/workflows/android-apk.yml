@@ -7,6 +7,10 @@ on:
       - android-capacitor
     paths:
       - 'www/**'
+      - 'resources/**'
+      - 'legal/**'
+      - 'RUSTORE_*.md'
+      - 'README-ANDROID.md'
       - 'package.json'
       - 'capacitor.config.json'
       - '.github/workflows/android-apk.yml'
@@ -17,6 +21,11 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -41,6 +50,86 @@ jobs:
       - name: Bundle PeerJS locally
         run: mkdir -p www/vendor && cp node_modules/peerjs/dist/peerjs.min.js www/vendor/peerjs.min.js
 
+      - name: Install image tooling
+        run: python3 -m pip install --user Pillow
+
+      - name: Generate Android launcher icons and version
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageDraw, ImageOps
+          import re, xml.etree.ElementTree as ET
+          src = Path('resources/kob-icon-source-256.jpg')
+          if not src.exists():
+              raise SystemExit('Missing KOB launcher icon source: ' + str(src))
+          source_image = Image.open(src).convert('RGB')
+          if source_image.size != (256, 256):
+              raise SystemExit(f'Launcher icon source must be 256x256, found {source_image.size}')
+          image = ImageOps.fit(source_image, (512, 512), method=Image.Resampling.LANCZOS)
+          store_icon = Path('resources/kob-icon-512.jpg')
+          image.save(store_icon, format='JPEG', quality=92, optimize=True, progressive=True)
+          if image.size != (512, 512):
+              raise SystemExit(f'RuStore icon must be 512x512, found {image.size}')
+          res = Path('android/app/src/main/res')
+          sizes = {'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}
+          for density, size in sizes.items():
+              folder = res / f'mipmap-{density}'
+              folder.mkdir(parents=True, exist_ok=True)
+              square = ImageOps.fit(image, (size,size), method=Image.Resampling.LANCZOS)
+              square.save(folder/'ic_launcher.png', format='PNG', optimize=True)
+              round_icon = square.convert('RGBA')
+              mask = Image.new('L',(size,size),0)
+              ImageDraw.Draw(mask).ellipse((0,0,size-1,size-1),fill=255)
+              round_icon.putalpha(mask)
+              round_icon.save(folder/'ic_launcher_round.png', format='PNG', optimize=True)
+          foreground = Image.new('RGBA',(512,512),(0,0,0,0))
+          artwork = ImageOps.contain(image,(438,438),method=Image.Resampling.LANCZOS).convert('RGBA')
+          foreground.alpha_composite(artwork,((512-artwork.width)//2,(512-artwork.height)//2))
+          drawable = res/'drawable-nodpi'
+          drawable.mkdir(parents=True,exist_ok=True)
+          foreground.save(drawable/'kob_launcher_foreground.png',optimize=True)
+          adaptive = res/'mipmap-anydpi-v26'
+          adaptive.mkdir(parents=True,exist_ok=True)
+          xml = '''<?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/kob_launcher_background" />
+              <foreground android:drawable="@drawable/kob_launcher_foreground" />
+          </adaptive-icon>
+          '''
+          for name in ('ic_launcher.xml','ic_launcher_round.xml'):
+              (adaptive/name).write_text(xml)
+          colors = res/'values'/'kob_launcher_colors.xml'
+          colors.parent.mkdir(parents=True,exist_ok=True)
+          colors.write_text('''<?xml version="1.0" encoding="utf-8"?>
+          <resources><color name="kob_launcher_background">#080D19</color></resources>
+          ''')
+          manifest = Path('android/app/src/main/AndroidManifest.xml')
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          ns = '{http://schemas.android.com/apk/res/android}'
+          app = root.find('application')
+          if app is None:
+              raise SystemExit('Android application element missing')
+          app.set(ns+'icon','@mipmap/ic_launcher')
+          app.set(ns+'roundIcon','@mipmap/ic_launcher_round')
+          ET.register_namespace('android','http://schemas.android.com/apk/res/android')
+          tree.write(manifest,encoding='utf-8',xml_declaration=True)
+          strings = Path('android/app/src/main/res/values/strings.xml')
+          if strings.exists():
+              text = strings.read_text()
+              text, count = re.subn(r'(<string\s+name="app_name">).*?(</string>)',r'\1KOB\2',text,count=1)
+              if count:
+                  strings.write_text(text)
+          gradle = Path('android/app/build.gradle')
+          build = gradle.read_text()
+          build, code_count = re.subn(r'(versionCode\s+)\d+',r'\g<1>2',build,count=1)
+          build, name_count = re.subn(r'(versionName\s+)\S+',r'\g<1>"1.1.0"',build,count=1)
+          if code_count != 1 or name_count != 1:
+              raise SystemExit('Could not set Android versionCode/versionName')
+          gradle.write_text(build)
+          print('Launcher icon, manifest references and version 1.1.0 (code 2) generated.')
+          PY
+
       - name: Ensure Android network permissions
         run: |
           python3 - <<'PY'
@@ -51,6 +140,8 @@ jobs:
           permissions = (
               'android.permission.INTERNET',
               'android.permission.ACCESS_NETWORK_STATE',
+              'android.permission.CAMERA',
+              'android.permission.RECORD_AUDIO',
           )
           missing = [name for name in permissions if f'android:name="{name}"' not in s]
           if missing:
@@ -78,4 +169,59 @@ jobs:
         with:
           name: KOB-debug-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Configure release signing from repository secrets
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import base64, os
+          app = Path('android/app')
+          (app/'release-key.jks').write_bytes(base64.b64decode(os.environ['ANDROID_KEYSTORE_BASE64'], validate=True))
+          gradle = app/'build.gradle'
+          source = gradle.read_text()
+          if 'signingConfigs {' in source:
+              raise SystemExit('Signing configuration already exists; review build.gradle manually before release.')
+          marker = '    buildTypes {'
+          if marker not in source:
+              raise SystemExit('Could not find Android buildTypes block.')
+          signing = '''    signingConfigs {
+              release {
+                  storeFile file("release-key.jks")
+                  storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                  keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                  keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+              }
+          }
+
+          '''
+          source = source.replace(marker, signing + marker, 1)
+          marker_release = '        release {'
+          pos = source.find(marker_release, source.find('    buildTypes {'))
+          if pos < 0:
+              raise SystemExit('Could not find release build type.')
+          insert_at = source.find('\n', pos) + 1
+          source = source[:insert_at] + '            signingConfig signingConfigs.release\n' + source[insert_at:]
+          gradle.write_text(source)
+          print('Release keystore loaded from Actions secrets; key bytes are not printed.')
+          PY
+
+      - name: Build signed release AAB
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+        run: cd android && ./gradlew bundleRelease
+
+      - name: Upload signed release AAB
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: KOB-release-AAB
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
+      - name: Upload RuStore store icon
+        uses: actions/upload-artifact@v4
+        with:
+          name: KOB-RuStore-Assets
+          path: resources/kob-icon-512.jpg
           if-no-files-found: error
