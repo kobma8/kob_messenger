@@ -2900,6 +2900,7 @@
       this.retryTimer = null;
       this.connectWatchdog = null;
       this.lastPeerError = null;
+      this.profileLookups = new Map();
       this.pendingMessages = this.loadPendingMessages();
       this.pendingTimer = setInterval(() => this.flushPendingMessages(), 8000);
       this.localChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('kob_local_bus_v4') : null;
@@ -3045,20 +3046,23 @@
       this.setBadge('Подключение к серверу...', false);
 
       try {
-        // Параметры указаны явно, чтобы было понятно, к какому серверу идёт подключение.
+        // Используем стандартные адрес PeerJS Cloud, а также штатные TURN-реле.
+        // Ручной ICE-конфиг только со STUN отрезал TURN и ухудшал соединение
+        // в мобильных сетях и за NAT.
         const peer = new Peer(myPeerId, {
-          host: '0.peerjs.com',
-          port: 443,
-          path: '/',
-          key: 'peerjs',
-          secure: true,
           pingInterval: 5000,
           debug: 2,
           config: {
             iceServers: [
               { urls: 'stun:stun.l.google.com:19302' },
-              { urls: 'stun:stun.cloudflare.com:3478' },
-              { urls: 'stun:stun1.l.google.com:19302' }
+              {
+                urls: [
+                  'turn:eu-0.turn.peerjs.com:3478',
+                  'turn:us-0.turn.peerjs.com:3478'
+                ],
+                username: 'peerjs',
+                credential: 'peerjsp'
+              }
             ],
             sdpSemantics: 'unified-plan'
           }
@@ -3073,7 +3077,7 @@
             this.peer = null;
             this.scheduleReconnect('тайм-аут сервера');
           }
-        }, 25000);
+        }, 90000);
 
         peer.on('open', () => {
           if (this.peer !== peer) return;
@@ -3164,7 +3168,7 @@
 
     setupConn(conn) {
       this.connections[conn.peer] = conn;
-      conn.on('data', (packet) => this.handleIncomingPacket(packet));
+      conn.on('data', (packet) => this.handleIncomingPacket(packet, conn));
       conn.on('close', () => {
         if (this.connections[conn.peer] === conn) delete this.connections[conn.peer];
         if (this.connecting[conn.peer] === conn) delete this.connecting[conn.peer];
@@ -3252,9 +3256,95 @@
       this.sendRawToPeer(toPeerId(state.user.username, siblingSlot), syncPacket);
     }
 
-    handleIncomingPacket(packet) {
+    lookupUser(username, timeoutMs = 11000) {
+      const target = normalizeUsername(username);
+      if (!isValidUsername(target)) return Promise.reject(new Error('Проверь @username: нужно 3–20 символов.'));
+      if (target === state.user.username) return Promise.resolve(getPublicProfile());
+      const peer = this.peer;
+      if (!peer || !peer.open || peer.disconnected || peer.destroyed) {
+        return Promise.reject(new Error('KOB пока не подключён к сигнализации.'));
+      }
+
+      const requestId = 'lookup_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          this.profileLookups.delete(requestId);
+          reject(new Error('Человек не найден в сети. Возможно, такого username нет или пользователь сейчас не в сети.'));
+        }, timeoutMs);
+        const pending = {
+          username: target,
+          resolve: profile => {
+            clearTimeout(timer);
+            this.profileLookups.delete(requestId);
+            resolve(profile);
+          },
+          reject: error => {
+            clearTimeout(timer);
+            this.profileLookups.delete(requestId);
+            reject(error);
+          }
+        };
+        this.profileLookups.set(requestId, pending);
+
+        [1, 2].forEach(slot => {
+          if (this.peer !== peer || !peer.open) return;
+          try {
+            const conn = peer.connect(toPeerId(target, slot), {
+              reliable: true,
+              metadata: { kind: 'kob-profile-lookup', requestId }
+            });
+            conn.on('open', () => {
+              if (this.profileLookups.get(requestId) !== pending || !conn.open) return;
+              this.setupConn(conn);
+              try {
+                conn.send({
+                  type: 'PROFILE_LOOKUP_REQUEST',
+                  from: state.user.username,
+                  to: target,
+                  requestId
+                });
+              } catch (error) {
+                console.warn('KOB: не удалось отправить запрос профиля', error);
+              }
+            });
+          } catch (error) {
+            console.warn('KOB: ошибка поиска профиля', error);
+          }
+        });
+      });
+    }
+
+    handleIncomingPacket(packet, connection = null) {
       if (!packet) return;
-      if ((packet.type === 'CHAT_MESSAGE' || packet.type === 'PROFILE_UPDATE') && isUserBlocked(packet.from)) return;
+      if (['CHAT_MESSAGE', 'PROFILE_UPDATE', 'PROFILE_LOOKUP_REQUEST'].includes(packet.type) && isUserBlocked(packet.from)) return;
+
+      // Profile discovery is handled as an early request/response, independently
+      // of normal message delivery and without creating ghost chats.
+      if (packet.type === 'PROFILE_LOOKUP_REQUEST') {
+        if (packet.to === state.user.username && connection && connection.open && packet.requestId) {
+          try {
+            connection.send({
+              type: 'PROFILE_LOOKUP_RESPONSE',
+              from: state.user.username,
+              requestId: packet.requestId,
+              profile: getPublicProfile()
+            });
+          } catch (error) {
+            console.warn('KOB: не удалось ответить на запрос профиля', error);
+          }
+        }
+        return;
+      }
+
+      if (packet.type === 'PROFILE_LOOKUP_RESPONSE') {
+        const pending = this.profileLookups.get(packet.requestId);
+        if (pending && normalizeUsername(packet.from) === pending.username) {
+          const profile = packet.profile;
+          if (profile && normalizeUsername(profile.username) === pending.username) pending.resolve(profile);
+          else pending.reject(new Error('Собеседник вернул неполный профиль.'));
+        }
+        return;
+      }
 
       if (packet.type === 'CHAT_MESSAGE' && packet.to === state.user.username) {
         const senderUsername = packet.from;
@@ -3366,52 +3456,45 @@
       this.connect();
     }
 
-    testPeerWebSocket(timeoutMs = 8000) {
+    testPeerSignalling(timeoutMs = 15000) {
       return new Promise((resolve, reject) => {
-        if (typeof WebSocket !== 'function') {
-          reject(new Error('WebSocket недоступен в этом WebView'));
-          return;
-        }
         const startedAt = Date.now();
-        const randomPart = () => Math.random().toString(36).slice(2, 10);
-        const diagnosticId = 'kob_diag_' + Date.now().toString(36) + '_' + randomPart();
-        const token = randomPart() + randomPart();
-        const url = 'wss://0.peerjs.com/peerjs?key=peerjs&id='
-          + encodeURIComponent(diagnosticId)
-          + '&token=' + encodeURIComponent(token)
-          + '&version=1.5.5';
-        let socket;
-        let settled = false;
+        let probe = null;
         let timer = null;
-        const finish = (error) => {
+        let settled = false;
+        const finish = (error, peerId) => {
           if (settled) return;
           settled = true;
           if (timer) clearTimeout(timer);
-          try { if (socket && socket.readyState < WebSocket.CLOSING) socket.close(); } catch {}
+          if (probe && !probe.destroyed) {
+            try { probe.destroy(); } catch {}
+          }
           if (error) reject(error);
-          else resolve(Date.now() - startedAt);
+          else resolve({ peerId, elapsed: Date.now() - startedAt });
         };
         try {
-          socket = new WebSocket(url);
-          timer = setTimeout(() => finish(new Error('тайм-аут WebSocket (' + Math.round(timeoutMs / 1000) + ' с)')), timeoutMs);
-          socket.addEventListener('open', () => finish(null), { once: true });
-          socket.addEventListener('error', () => finish(new Error('WSS-подключение к 0.peerjs.com не открылось')), { once: true });
-          socket.addEventListener('close', event => {
-            if (!settled) finish(new Error('WebSocket закрылся до открытия (код ' + (event.code || 'не указан') + ')'));
-          }, { once: true });
+          // Проверяем настоящий протокол PeerJS: HTTP ID, WebSocket и OPEN.
+          probe = new Peer({ debug: 0 });
+          timer = setTimeout(() => finish(new Error('тайм-аут PeerJS (' + Math.round(timeoutMs / 1000) + ' с)')), timeoutMs);
+          probe.on('open', id => finish(null, id));
+          probe.on('error', error => {
+            const type = error?.type || 'unknown';
+            finish(new Error(type + (error?.message ? ': ' + error.message : '')));
+          });
         } catch (error) {
-          finish(new Error('Не удалось создать WebSocket: ' + String(error?.message || error)));
+          finish(new Error('Не удалось запустить PeerJS: ' + String(error?.message || error)));
         }
       });
     }
 
     async runDiagnostics() {
       const output = document.getElementById('p2pDiagnosticsOutput');
-      if (output) output.textContent = 'Проверяем интернет, HTTP и WebSocket-соединение с PeerJS…';
+      if (output) output.textContent = 'Проверяем интернет и настоящее подключение PeerJS…';
       if (navigator.onLine === false) {
-        if (output) output.textContent = 'Android сообщает, что устройство офлайн. Подключи Wi-Fi или мобильный интернет и запусти проверку ещё раз.';
+        if (output) output.textContent = 'Android сообщает, что устройство офлайн. Подключи Wi-Fi или мобильный интернет и повтори проверку.';
         return;
       }
+
       const httpCheck = async () => {
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 9000);
@@ -3428,47 +3511,33 @@
           clearTimeout(timeout);
         }
       };
-      const [httpResult, wsResult] = await Promise.allSettled([
-        httpCheck(),
-        this.testPeerWebSocket(8000)
-      ]);
-      const httpOk = httpResult.status === 'fulfilled';
-      const wsOk = wsResult.status === 'fulfilled';
-      const httpInfo = httpOk
-        ? 'HTTP: доступен (' + httpResult.value + ' мс).'
-        : 'HTTP: ошибка — ' + (httpResult.reason?.name === 'AbortError' ? 'тайм-аут 9 с' : String(httpResult.reason?.message || httpResult.reason)) + '.';
-      const wsInfo = wsOk
-        ? ' WebSocket: доступен (' + wsResult.value + ' мс).'
-        : ' WebSocket: ошибка — ' + String(wsResult.reason?.message || wsResult.reason) + '.';
-      if (output) {
-        if (!httpOk && !wsOk) {
-          output.textContent = httpInfo + wsInfo + ' Не удаётся достичь сервера сигнализации. Проверь другую сеть и VPN/фильтры DNS, затем повтори проверку.';
-          return;
-        }
-        if (httpOk && !wsOk) {
-          output.textContent = httpInfo + wsInfo + ' Обычный HTTPS проходит, но WebSocket блокируется или обрывается. Для PeerJS это обязательный канал; проверь ограничения сети, VPN, DNS-фильтр или настройки роутера.';
-          return;
-        }
-        if (!httpOk && wsOk) {
-          output.textContent = httpInfo + wsInfo + ' WebSocket работает, но HTTP-проверка ID не прошла. Основной канал сигнализации доступен; смотри ниже состояние PeerJS.';
-        }
-        const peerState = !this.peer ? 'ещё не создан' : (this.peer.open ? 'подключён' : (this.peer.disconnected ? 'отключён' : (this.peer.destroyed ? 'остановлен' : 'подключается')));
-        if (this.peer && this.peer.open) {
-          output.textContent = httpInfo + wsInfo + ' KOB подключён к сигнализации. Для переписки собеседник тоже должен быть онлайн.';
-          return;
-        }
-        const error = this.lastPeerError;
-        const detail = error ? ' Последняя ошибка PeerJS: ' + error.type + (error.message ? ' — ' + String(error.message).slice(0, 180) : '') + '.' : '';
-        let advice = ' Нажми «Переподключить» и проверь ещё раз.';
-        if (error?.type === 'unavailable-id') {
-          advice = ' Этот ID уже занят активным устройством. Проверь вкладку «Устройства»: у телефона и второго устройства должны быть разные слоты.';
-        } else if (error?.type === 'invalid-id' || error?.type === 'invalid-key') {
-          advice = ' Проверь username и настройки идентификатора PeerJS.';
-        } else if (error?.type === 'socket-error' || error?.type === 'socket-closed' || error?.type === 'network') {
-          advice = ' HTTP и WebSocket-проверки проходят, но активная сессия закрывается. Попробуй переподключение; если повторится, нужен точный текст ошибки выше.';
-        }
-        output.textContent = httpInfo + wsInfo + ' Сам PeerJS сейчас ' + peerState + '.' + detail + advice;
+
+      const results = await Promise.allSettled([httpCheck(), this.testPeerSignalling(15000)]);
+      const httpOk = results[0].status === 'fulfilled';
+      const peerOk = results[1].status === 'fulfilled';
+      const httpText = httpOk
+        ? 'HTTPS-сервер доступен (' + results[0].value + ' мс).'
+        : 'HTTPS-проверка не прошла: ' + (results[0].reason?.name === 'AbortError' ? 'тайм-аут 9 с' : String(results[0].reason?.message || results[0].reason)) + '.';
+      const peerText = peerOk
+        ? ' Проверка PeerJS пройдена (' + results[1].value.elapsed + ' мс).'
+        : ' Проверка PeerJS не прошла: ' + String(results[1].reason?.message || results[1].reason) + '.';
+
+      if (!peerOk) {
+        if (output) output.textContent = httpText + peerText + ' Если HTTPS работает, а PeerJS нет, проверь ограничения WebSocket в сети, фильтры DNS/VPN и повтори проверку через другую сеть.';
+        return;
       }
+      if (this.peer && this.peer.open) {
+        if (output) output.textContent = httpText + peerText + ' Основное соединение KOB тоже открыто. Для переписки второе устройство должно быть онлайн.';
+        return;
+      }
+
+      const peerState = !this.peer ? 'не запущено' : (this.peer.disconnected ? 'отключено' : (this.peer.destroyed ? 'остановлено' : 'подключается'));
+      const lastError = this.lastPeerError;
+      const detail = lastError ? ' Последняя ошибка KOB: ' + lastError.type + (lastError.message ? ' — ' + String(lastError.message).slice(0, 180) : '') + '.' : '';
+      const advice = lastError?.type === 'unavailable-id'
+        ? ' ID занят другим устройством. Проверь привязанные устройства и слоты 1/2.'
+        : ' Нажми «Переподключить», чтобы восстановить основное соединение KOB.';
+      if (output) output.textContent = httpText + peerText + ' Текущий канал KOB: ' + peerState + '.' + detail + advice;
     }
 
     setBadge(text, isOnline) {
