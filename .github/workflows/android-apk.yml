@@ -38,6 +38,23 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Bundle PeerJS locally
+        run: mkdir -p www/vendor && cp node_modules/peerjs/dist/peerjs.min.js www/vendor/peerjs.min.js
+
+      - name: Ensure Android network permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          marker = '<manifest'
+          insert = '\\n    <uses-permission android:name="android.permission.INTERNET" />\\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />'
+          if 'android.permission.INTERNET' not in s:
+              pos = s.find('>') + 1
+              s = s[:pos] + insert + s[pos:]
+          p.write_text(s)
+          PY
+
       - name: Sync web assets
         run: npx cap sync android
 
