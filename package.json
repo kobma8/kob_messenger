@@ -10,7 +10,8 @@
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
-    "@capacitor/core": "^7.0.0"
+    "@capacitor/core": "^7.0.0",
+    "peerjs": "^1.5.4"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.0.0"
