@@ -3837,8 +3837,33 @@
     document.getElementById('contactPreviewAvatar').innerHTML = profile.avatar ? `<img src="${escapeHtml(profile.avatar)}" alt="Аватар">` : escapeHtml((profile.name || chat.name || '?').charAt(0).toUpperCase());
     document.getElementById('contactPreviewCover').style.backgroundImage = profile.cover ? `linear-gradient(0deg,rgba(5,11,20,.65),rgba(5,11,20,.12)),url("${profile.cover}")` : '';
     document.getElementById('toggleBlockContactBtn').textContent = isUserBlocked(chat.username) ? 'Разблокировать' : 'Заблокировать';
+    const menu = document.getElementById('contactProfileMenu');
+    const menuButton = document.getElementById('contactProfileMenuBtn');
+    if (menu) menu.hidden = true;
+    if (menuButton) menuButton.setAttribute('aria-expanded', 'false');
     openModal('contactProfileModal');
   }
+  document.getElementById('contactProfileMenuBtn').addEventListener('click', event => {
+    event.stopPropagation();
+    const menu = document.getElementById('contactProfileMenu');
+    const button = document.getElementById('contactProfileMenuBtn');
+    menu.hidden = !menu.hidden;
+    button.setAttribute('aria-expanded', String(!menu.hidden));
+  });
+  document.addEventListener('click', event => {
+    const menu = document.getElementById('contactProfileMenu');
+    const button = document.getElementById('contactProfileMenuBtn');
+    if (menu && !event.target.closest('.contact-profile-menu')) {
+      menu.hidden = true;
+      if (button) button.setAttribute('aria-expanded', 'false');
+    }
+  });
+  document.getElementById('contactSendGiftBtn').addEventListener('click', () => {
+    const chat = state.chats.find(candidate => candidate.id === state.activeChatId);
+    if (!chat || chat.isSaved) return;
+    closeModal('contactProfileModal');
+    openGiftPicker();
+  });
   document.getElementById('headerAvatar').addEventListener('click', openContactProfile);
   document.getElementById('headerTitle').addEventListener('click', openContactProfile);
   document.getElementById('headerAvatar').style.cursor = 'pointer';
@@ -3970,13 +3995,20 @@
   });
   const giftOptions = [
     {id:'rose',emoji:'🌹',name:'Роза',price:10},
+    {id:'tulip',emoji:'🌷',name:'Тюльпан',price:12},
+    {id:'coffee',emoji:'☕',name:'Кофе',price:15},
     {id:'cake',emoji:'🎂',name:'Торт',price:20},
+    {id:'heart',emoji:'💝',name:'Сердце',price:25},
     {id:'teddy',emoji:'🧸',name:'Мишка',price:30},
+    {id:'music',emoji:'🎧',name:'Музыка',price:35},
+    {id:'star',emoji:'🌟',name:'Звезда',price:40},
     {id:'diamond',emoji:'💎',name:'Алмаз',price:50},
+    {id:'rainbow',emoji:'🌈',name:'Радуга',price:60},
+    {id:'planet',emoji:'🪐',name:'Планета',price:75},
     {id:'rocket',emoji:'🚀',name:'Ракета',price:100},
     {id:'crown',emoji:'👑',name:'Корона',price:150},
-    {id:'heart',emoji:'💝',name:'Сердце',price:25},
-    {id:'planet',emoji:'🪐',name:'Планета',price:75}
+    {id:'bouquet',emoji:'💐',name:'Букет',price:180},
+    {id:'sparkles',emoji:'✨',name:'Волшебство',price:200}
   ];
   let selectedGiftId = 'rose';
   function renderGiftStore() {
@@ -4103,15 +4135,99 @@
     }
   });
 
-  document.getElementById('sendProfileGiftBtn').addEventListener('click', () => {
+  function renderGiftPicker() {
+    const grid = document.getElementById('giftPickerGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    giftOptions.forEach(gift => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'gift-option' + (gift.id === selectedGiftId ? ' selected' : '');
+      button.dataset.giftId = gift.id;
+      button.innerHTML = '<span class="gift-emoji">' + gift.emoji + '</span><strong>' +
+        escapeHtml(gift.name) + '</strong><small>⭐ ' + gift.price + '</small>';
+      grid.appendChild(button);
+    });
+
+    const chat = state.chats.find(candidate => candidate.id === state.activeChatId);
+    const allowed = !!chat && !chat.isSaved && !isUserBlocked(chat.username);
+    document.getElementById('giftPickerRecipient').textContent = allowed
+      ? 'Для: ' + (chat.profile?.name || chat.name)
+      : 'Открой личный чат с человеком';
+    document.getElementById('giftPickerBalance').textContent = '⭐ ' + (state.user.stars ?? 100);
+
     const gift = giftOptions.find(item => item.id === selectedGiftId);
-    const chat = state.chats.find(c => c.id === state.activeChatId);
-    if (!gift || !chat || chat.isSaved) { alert('Сначала открой личный чат с получателем.'); return; }
-    if ((state.user.stars ?? 100) < gift.price) { alert('Не хватает звёзд для этого подарка.'); return; }
+    const enough = !!gift && (state.user.stars ?? 100) >= gift.price;
+    const sendButton = document.getElementById('giftPickerSendBtn');
+    sendButton.disabled = !(allowed && enough);
+    sendButton.textContent = gift ? 'Отправить · ' + gift.price + ' ⭐' : 'Отправить подарок';
+
+    const status = document.getElementById('giftPickerStatus');
+    status.textContent = !allowed
+      ? 'Подарки доступны в личных переписках. Это виртуальные подарки без реальных платежей.'
+      : (enough ? 'Подарок появится отдельной карточкой в переписке.' : 'Для этого подарка пока не хватает звёзд.');
+  }
+
+  function openGiftPicker() {
+    const chat = state.chats.find(candidate => candidate.id === state.activeChatId);
+    if (!chat || chat.isSaved) {
+      alert('Сначала открой личную переписку с получателем.');
+      return;
+    }
+    selectedGiftId = 'rose';
+    renderGiftPicker();
+    openModal('giftPickerModal');
+  }
+
+  function sendGiftToActiveChat(giftId, closeAfter = false) {
+    const gift = giftOptions.find(item => item.id === giftId);
+    const chat = state.chats.find(candidate => candidate.id === state.activeChatId);
+    if (!gift || !chat || chat.isSaved) {
+      alert('Сначала открой личную переписку с получателем.');
+      return false;
+    }
+    if (isUserBlocked(chat.username)) {
+      alert('Нельзя отправить подарок: пользователь заблокирован.');
+      return false;
+    }
+    if ((state.user.stars ?? 100) < gift.price) {
+      alert('Не хватает демонстрационных звёзд для этого подарка.');
+      renderGiftPicker();
+      return false;
+    }
+
     state.user.stars -= gift.price;
-    sendRichMessage({type:'gift',giftId:gift.id,emoji:gift.emoji,giftName:gift.name,text:`${gift.name} · ${gift.price} ⭐`});
+    sendRichMessage({
+      type: 'gift',
+      giftId: gift.id,
+      emoji: gift.emoji,
+      giftName: gift.name,
+      price: gift.price,
+      text: gift.name + ' · ' + gift.price + ' ⭐'
+    });
     renderGiftStore();
-    document.getElementById('starsBalance').textContent = `⭐ ${state.user.stars}`;
+    renderGiftPicker();
+    document.getElementById('starsBalance').textContent = '⭐ ' + state.user.stars;
+    if (closeAfter) closeModal('giftPickerModal');
+    return true;
+  }
+
+  document.getElementById('giftPickerGrid').addEventListener('click', event => {
+    const button = event.target.closest('[data-gift-id]');
+    if (!button) return;
+    selectedGiftId = button.dataset.giftId;
+    renderGiftPicker();
+  });
+  document.getElementById('giftPickerSendBtn').addEventListener('click', () => {
+    sendGiftToActiveChat(selectedGiftId, true);
+  });
+  document.getElementById('closeGiftPickerBtn').addEventListener('click', () => closeModal('giftPickerModal'));
+  document.getElementById('giftPickerModal').addEventListener('click', event => {
+    if (event.target.id === 'giftPickerModal') closeModal('giftPickerModal');
+  });
+
+  document.getElementById('sendProfileGiftBtn').addEventListener('click', () => {
+    sendGiftToActiveChat(selectedGiftId, false);
   });
   document.getElementById('starsBtn').addEventListener('click',()=>{
     const amount=Number(prompt('Сколько звёзд отправить? (1–1000)','10'));
