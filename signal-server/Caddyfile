@@ -1,0 +1,3 @@
+{$KOB_SIGNALING_DOMAIN} {
+  reverse_proxy peerjs:9000
+}
