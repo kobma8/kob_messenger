@@ -1,0 +1,9 @@
+{
+  "appId": "com.kob.messenger",
+  "appName": "KOB",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false
+  }
+}
