@@ -2596,19 +2596,101 @@
   state.user.wallpaperPreset = state.user.wallpaperPreset || 'default';
   state.user.wallpaperImage = state.user.wallpaperImage || '';
 
+  function isStoredAccountShape(value) {
+    return !!value
+      && typeof value === 'object'
+      && value.user && typeof value.user === 'object'
+      && Array.isArray(value.chats)
+      && value.chats.every(chat => chat && typeof chat === 'object' && Array.isArray(chat.messages));
+  }
+
+  function normalizeStoredAccount(value) {
+    const saved = value;
+    saved.user = saved.user || {};
+    saved.user.name = String(saved.user.name || 'Вы').slice(0, 32);
+    const savedUsername = normalizeUsername(saved.user.username || '');
+    if (isValidUsername(savedUsername)) saved.user.username = savedUsername;
+    else if (!saved.user.username) saved.user.username = '@user_' + Math.floor(1000 + Math.random() * 9000);
+    saved.chats = Array.isArray(saved.chats) ? saved.chats.filter(chat => chat && typeof chat === 'object') : [];
+    saved.chats.forEach(chat => {
+      chat.id = String(chat.id || ('chat_' + Math.random().toString(36).slice(2, 10)));
+      chat.name = String(chat.name || chat.username || 'Диалог').slice(0, 80);
+      chat.username = normalizeUsername(chat.username || '');
+      chat.messages = Array.isArray(chat.messages) ? chat.messages.filter(message => message && typeof message === 'object') : [];
+      chat.isSaved = chat.isSaved === true;
+      if (!/^#[0-9a-f]{6}$/i.test(chat.color || '')) chat.color = '#315f91';
+    });
+
+    const devices = Array.isArray(saved.user.devices) ? saved.user.devices : [];
+    const usedSlots = new Set();
+    saved.user.devices = devices.filter(device => device && typeof device.id === 'string' && device.id.trim()).slice(0, MAX_DEVICES).map((device, index) => {
+      let slot = Number(device.slot);
+      if ((slot !== 1 && slot !== 2) || usedSlots.has(slot)) slot = [1, 2].find(candidate => !usedSlots.has(candidate)) || (index === 0 ? 1 : 2);
+      usedSlots.add(slot);
+      return { ...device, id: device.id, label: String(device.label || getDeviceLabel()), slot, addedAt: device.addedAt || getTimeNow() };
+    });
+    if (!saved.user.devices.length) {
+      saved.user.devices = [{ id: MY_DEVICE_ID, label: getDeviceLabel(), slot: 1, addedAt: getTimeNow() }];
+    } else if (!saved.user.devices.some(device => device.id === MY_DEVICE_ID) && saved.user.devices.length < MAX_DEVICES) {
+      const freeSlot = [1, 2].find(slot => !usedSlots.has(slot)) || 2;
+      saved.user.devices.push({ id: MY_DEVICE_ID, label: getDeviceLabel(), slot: freeSlot, addedAt: getTimeNow() });
+    }
+
+    if (isValidUsername(saved.user.username) && saved.user.name) saved.user.onboardingComplete = true;
+    if (!saved.activeChatId || !saved.chats.some(chat => chat.id === saved.activeChatId)) {
+      saved.activeChatId = saved.chats.some(chat => chat.id === 'saved') ? 'saved' : (saved.chats[0]?.id || 'saved');
+    }
+    return saved;
+  }
+
   function loadState() {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (!parsed.user.devices) {
-          parsed.user.devices = [{ id: MY_DEVICE_ID, label: getDeviceLabel(), slot: 1, addedAt: getTimeNow() }];
-        }
-        return parsed;
+    const legacyKeys = [
+      STORAGE_KEY, 'kob_account_v3', 'kob_account_v2', 'kob_account_v1',
+      'kob_account', 'kob_messenger_account', 'kob_messenger_state', 'kob_state', 'kob_data'
+    ];
+    const visited = new Set();
+    const tryRead = key => {
+      if (!key || visited.has(key)) return null;
+      visited.add(key);
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return isStoredAccountShape(parsed) ? { key, value: parsed } : null;
+      } catch {
+        return null;
       }
-    } catch {}
+    };
+
+    let recovered = null;
+    for (const key of legacyKeys) {
+      recovered = tryRead(key);
+      if (recovered) break;
+    }
+    if (!recovered) {
+      for (let index = 0; index < localStorage.length; index += 1) {
+        const key = localStorage.key(index);
+        if (!key || /pending|pin|report|premium_claim|device_uid/i.test(key)) continue;
+        recovered = tryRead(key);
+        if (recovered) break;
+      }
+    }
+
+    if (recovered) {
+      const migrated = normalizeStoredAccount(recovered.value);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+        localStorage.setItem('kob_account_migration_source_v1', recovered.key);
+      } catch (error) {
+        console.warn('KOB: не удалось записать копию мигрированного аккаунта', error);
+      }
+      return migrated;
+    }
+
     const fresh = createInitialState();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh)); } catch (error) {
+      console.warn('KOB: не удалось сохранить новый аккаунт', error);
+    }
     return fresh;
   }
 
@@ -2756,8 +2838,9 @@
   }
 
   function getMySlotNumber() {
-    const dev = state.user.devices.find(d => d.id === MY_DEVICE_ID);
-    return dev ? dev.slot : 1;
+    const devices = Array.isArray(state.user.devices) ? state.user.devices : [];
+    const dev = devices.find(d => d.id === MY_DEVICE_ID);
+    return dev && (dev.slot === 1 || dev.slot === 2) ? dev.slot : 1;
   }
 
   function getPublicProfile() {
