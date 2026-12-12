@@ -1,7 +1,7 @@
 const CACHE_NAME = "kob-shell-v1";
 const APP_SHELL = [
-  "./",
   "./index.html",
+  "./kob-cloud-config.js",
   "./manifest.webmanifest",
   "./icons/kob.svg"
 ];
