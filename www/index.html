@@ -2151,6 +2151,51 @@
     .brand-live-dot { animation: none; }
   }
 </style>
+<style id="kob-account-network-gifts">
+  .kob-user-lookup-row { border-color: rgba(130,159,255,.15); background: linear-gradient(110deg,rgba(126,154,255,.07),rgba(112,220,204,.035)); }
+  .kob-user-lookup-row .chat-preview { white-space: normal; overflow-wrap: anywhere; }
+  .kob-user-lookup-row.searching { opacity: .8; pointer-events: none; }
+  .kob-user-lookup-row.not-found { border-color: rgba(255,131,153,.22); background: rgba(211,76,105,.07); }
+  .contact-profile-cover { position: relative; }
+  .contact-profile-menu { position: absolute; top: 10px; right: 10px; z-index: 8; }
+  .contact-profile-menu-button {
+    display: grid; place-items: center; width: 40px; height: 40px;
+    border: 1px solid rgba(255,255,255,.24); border-radius: 14px;
+    background: rgba(8,15,28,.58); color: #fff; font-size: 25px; line-height: 1;
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.13), 0 8px 24px rgba(0,0,0,.24);
+  }
+  .contact-profile-menu-popover {
+    position: absolute; top: 47px; right: 0; width: 210px; padding: 6px;
+    border: 1px solid rgba(190,211,255,.2); border-radius: 15px;
+    background: rgba(15,25,43,.97); box-shadow: 0 18px 48px rgba(0,0,0,.44);
+    -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px);
+  }
+  .contact-profile-menu-popover[hidden] { display: none !important; }
+  .contact-profile-menu-popover button {
+    width: 100%; padding: 11px 12px; border: 0; border-radius: 10px;
+    background: transparent; color: #f3f6ff; text-align: left; font-size: 13px; font-weight: 750;
+  }
+  .contact-profile-menu-popover button:active, .contact-profile-menu-popover button:hover { background: rgba(117,226,208,.12); }
+  .gift-picker-modal { max-height: min(90dvh, 760px); }
+  .gift-picker-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:13px; }
+  .gift-picker-heading h3 { margin:0 0 4px; }
+  .gift-picker-heading p { margin:0; }
+  .gift-picker-heading .profile-modal-close { flex:0 0 38px; }
+  #giftPickerGrid { grid-template-columns: repeat(3,minmax(0,1fr)); gap:9px; margin:12px 0 16px; }
+  #giftPickerGrid .gift-option { min-height:112px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  #giftPickerGrid .gift-option .gift-emoji { font-size:31px; }
+  .gift-picker-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:12px 0; border-top:1px solid var(--border); }
+  .gift-picker-recipient { min-width:0; color:#c2cfe7; font-size:12px; font-weight:700; }
+  .gift-picker-send { width:100%; min-height:46px; }
+  .gift-picker-send:disabled { opacity:.42; filter:saturate(.6); }
+  .gift-picker-note { margin:10px 0 0 !important; font-size:11px !important; line-height:1.5 !important; }
+  @media(max-width:420px) {
+    #giftPickerGrid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #giftPickerGrid .gift-option { min-height:100px; }
+    .contact-profile-menu-button { width:38px; height:38px; }
+  }
+</style>
 </head>
 <body>
 
@@ -2431,8 +2476,14 @@
 </div>
 
 <div class="modal-backdrop" id="contactProfileModal">
-  <div class="modal" style="max-width:390px;text-align:center">
-    <div class="profile-cover" id="contactPreviewCover" style="min-height:180px;justify-content:center;align-items:center;margin-bottom:14px">
+  <div class="modal contact-profile-modal" style="max-width:390px;text-align:center">
+    <div class="profile-cover contact-profile-cover" id="contactPreviewCover" style="min-height:180px;justify-content:center;align-items:center;margin-bottom:14px">
+      <div class="contact-profile-menu">
+        <button class="contact-profile-menu-button" type="button" id="contactProfileMenuBtn" aria-label="Дополнительные действия" aria-expanded="false">⋯</button>
+        <div class="contact-profile-menu-popover" id="contactProfileMenu" hidden>
+          <button type="button" id="contactSendGiftBtn">🎁 Отправить подарок</button>
+        </div>
+      </div>
       <div class="profile-preview-avatar" id="contactPreviewAvatar">?</div>
     </div>
     <h3 id="contactPreviewName">Профиль</h3>
@@ -2446,6 +2497,21 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="giftPickerModal">
+  <div class="modal gift-picker-modal" style="max-width:460px">
+    <div class="gift-picker-heading">
+      <div><h3>Подарок для собеседника</h3><p>Выбери подарок из коллекции KOB.</p></div>
+      <button class="profile-modal-close" type="button" id="closeGiftPickerBtn" aria-label="Закрыть подарки">×</button>
+    </div>
+    <div class="gift-store-grid" id="giftPickerGrid"></div>
+    <div class="gift-picker-footer">
+      <div class="gift-picker-recipient" id="giftPickerRecipient">Получатель: —</div>
+      <span class="balance-pill" id="giftPickerBalance">⭐ 100</span>
+    </div>
+    <button class="btn btn-primary gift-picker-send" id="giftPickerSendBtn" type="button" disabled>Отправить подарок</button>
+    <p class="gift-picker-note" id="giftPickerStatus">Подарки виртуальные. Списываются только демонстрационные звёзды KOB, реальных платежей нет.</p>
+  </div>
+</div>
 <div class="modal-backdrop" id="reportModal">
   <div class="modal" style="max-width:430px">
     <h3>Пожаловаться</h3>
