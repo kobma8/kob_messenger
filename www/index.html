@@ -3562,10 +3562,17 @@
     list.innerHTML = '';
     const query = rawQuery.trim().toLowerCase();
     const cleanQuery = query.replace(/^@/, '');
+    const exactTag = normalizeUsername(query);
+    const exactUsernameSearch = isValidUsername(exactTag) && !/\s/.test(query);
 
     const matchedChats = state.chats.filter(c => {
       if (!query) return true;
-      return c.name.toLowerCase().includes(query) || (c.username && c.username.toLowerCase().includes(cleanQuery));
+      if (exactUsernameSearch) {
+        const isVerifiedLocalContact = !!c.profile || c.isSaved || (Array.isArray(c.messages) && c.messages.length > 0);
+        return normalizeUsername(c.username) === exactTag && isVerifiedLocalContact;
+      }
+      return String(c.name || '').toLowerCase().includes(query)
+        || (c.username && c.username.toLowerCase().includes(cleanQuery));
     });
 
     matchedChats.forEach(chat => {
@@ -3592,35 +3599,66 @@
       list.appendChild(item);
     });
 
-    if (cleanQuery.length >= 2 && /^[a-z0-9_]{2,20}$/.test(cleanQuery)) {
-      const targetTag = '@' + cleanQuery;
-      const alreadyInChats = state.chats.some(c => (c.username || '').toLowerCase() === targetTag);
-      const isMe = state.user.username.toLowerCase() === targetTag;
-
-      if (!alreadyInChats && !isMe) {
-        const lbl = document.createElement('div');
-        lbl.className = 'section-label';
-        lbl.textContent = 'Найдено по @username';
-        list.appendChild(lbl);
+    if (exactUsernameSearch && exactTag !== state.user.username) {
+      const knownChat = state.chats.find(chat =>
+        normalizeUsername(chat.username) === exactTag
+        && (!!chat.profile || chat.isSaved || (Array.isArray(chat.messages) && chat.messages.length > 0))
+      );
+      if (!knownChat) {
+        const label = document.createElement('div');
+        label.className = 'section-label';
+        label.textContent = 'ПОИСК ПОЛЬЗОВАТЕЛЯ KOB';
+        list.appendChild(label);
 
         const item = document.createElement('div');
-        item.className = 'chat-item';
+        item.className = 'chat-item kob-user-lookup-row';
         const color = AVATAR_COLORS[cleanQuery.length % AVATAR_COLORS.length];
-        item.innerHTML = `
-          <div class="avatar" style="background:${color}">
-            ${cleanQuery.charAt(0).toUpperCase()}
-          </div>
-          <div class="chat-info">
-            <div class="chat-top">
-              <span class="chat-name">${escapeHtml(targetTag)}</span>
-              <span class="chat-time" style="color:var(--accent);">Написать</span>
-            </div>
-            <div class="chat-preview">Открыть личный чат</div>
-          </div>
-        `;
-        item.onclick = () => startChatWithUsername(targetTag, color);
+        item.innerHTML = '<div class="avatar" style="background:' + color + '">?</div>' +
+          '<div class="chat-info"><div class="chat-top"><span class="chat-name">' + escapeHtml(exactTag) +
+          '</span><span class="chat-time" style="color:var(--accent);">Найти</span></div>' +
+          '<div class="chat-preview">Проверить профиль в сети KOB</div></div>';
+        item.addEventListener('click', () => lookupUserFromSearch(exactTag, color, item));
         list.appendChild(item);
       }
+    } else if (exactUsernameSearch && exactTag === state.user.username) {
+      const label = document.createElement('div');
+      label.className = 'section-label';
+      label.textContent = 'Это ваш аккаунт';
+      list.appendChild(label);
+    }
+  }
+
+  async function lookupUserFromSearch(username, color, item) {
+    const status = item && item.querySelector('.chat-preview');
+    if (status) status.textContent = 'Ищем профиль…';
+    if (item) item.classList.add('searching');
+
+    try {
+      const profile = await network.lookupUser(username);
+      const chatId = 'user_' + username.replace('@', '');
+      let chat = state.chats.find(candidate => candidate.id === chatId);
+      if (!chat) {
+        chat = {
+          id: chatId,
+          name: profile.name || username,
+          username: username,
+          isSaved: false,
+          color: color || '#315f91',
+          messages: []
+        };
+        state.chats.push(chat);
+      }
+      applyPublicProfile(chat, profile);
+      state.activeChatId = chat.id;
+      document.getElementById('searchInput').value = '';
+      saveState();
+      renderAll();
+      document.getElementById('app').classList.add('mobile-chat-open');
+      openContactProfile();
+    } catch (error) {
+      if (status) status.textContent = 'Человек не найден в сети. Возможно, такого username нет или пользователь сейчас не в сети.';
+      if (item) item.classList.remove('searching');
+      console.info('KOB username lookup:', error);
     }
   }
 
