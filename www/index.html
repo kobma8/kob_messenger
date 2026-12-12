@@ -1822,6 +1822,126 @@
 #kobWelcomeCard label{display:block;color:#dce8fa;font-size:13px;margin:14px 0 7px}#kobWelcomeCard input{width:100%;height:50px;border-radius:14px;border:1px solid rgba(160,190,255,.22);background:rgba(5,12,25,.62);color:#fff;padding:0 15px;font-size:16px;outline:none}#kobWelcomeCard input:focus{border-color:var(--accent,#70a7ff);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,#70a7ff) 20%,transparent)}
 #kobWelcomeHint{min-height:18px;margin:9px 0 14px;text-align:left;color:#91a9ca;font-size:12px}#kobWelcomeSubmit{width:100%;height:52px;border:0;border-radius:16px;background:linear-gradient(110deg,#3988ff,#8754f5);color:white;font-weight:750;font-size:16px;box-shadow:0 10px 28px rgba(62,111,255,.3)}
 </style>
+
+<style id="kob-detail-finish">
+  /* Refined product finish: consistent surfaces, clear hierarchy and tactile controls. */
+  :root {
+    --kob-glass-line: rgba(190, 210, 255, .13);
+    --kob-glass-fill: rgba(18, 29, 49, .72);
+  }
+  .sidebar, .chat-area { min-height: 0; }
+  .sidebar-header, .chat-header {
+    -webkit-backdrop-filter: blur(22px) saturate(145%);
+    backdrop-filter: blur(22px) saturate(145%);
+  }
+  .chat-item { isolation: isolate; }
+  .chat-item.active::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    z-index: -1;
+    border-radius: 11px;
+    background: linear-gradient(110deg, rgba(131,166,255,.07), rgba(97,223,195,.035));
+    pointer-events: none;
+  }
+  .avatar { flex: 0 0 auto; }
+  .messages { scroll-behavior: smooth; }
+  .input-bar {
+    background: linear-gradient(180deg, rgba(12,20,35,.91), rgba(8,14,25,.98));
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+    backdrop-filter: blur(22px) saturate(140%);
+  }
+  .modal-backdrop.open { animation: kob-backdrop-in .18s ease-out both; }
+  .modal {
+    border-color: var(--kob-glass-line);
+    background:
+      radial-gradient(ellipse at 92% 0%, rgba(97,223,195,.09), transparent 38%),
+      radial-gradient(ellipse at 0% 100%, rgba(131,166,255,.07), transparent 42%),
+      linear-gradient(155deg, rgba(24,38,61,.98), rgba(10,18,32,.985));
+    -webkit-backdrop-filter: blur(26px) saturate(140%);
+    backdrop-filter: blur(26px) saturate(140%);
+  }
+  .profile-modal { position: relative; }
+  .profile-modal-top {
+    position: sticky;
+    top: -22px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: -22px -22px 14px;
+    padding: 18px 18px 13px 22px;
+    border-bottom: 1px solid rgba(151,178,232,.12);
+    border-radius: 22px 22px 0 0;
+    background: rgba(15,25,43,.96);
+    -webkit-backdrop-filter: blur(22px);
+    backdrop-filter: blur(22px);
+  }
+  .profile-modal-top h3 { margin: 0; }
+  .profile-modal-close {
+    display: grid;
+    place-items: center;
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    border: 1px solid rgba(255,255,255,.13);
+    border-radius: 13px;
+    background: rgba(255,255,255,.055);
+    color: #e8efff;
+    font-size: 25px;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform .16s ease, background .16s ease, border-color .16s ease;
+  }
+  .profile-modal-close:hover {
+    background: rgba(255,113,137,.13);
+    border-color: rgba(255,113,137,.32);
+  }
+  .profile-modal-close:active { transform: scale(.93); }
+  .profile-tabs {
+    position: relative;
+    z-index: 1;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(131,166,255,.24) transparent;
+  }
+  .profile-modal .tab-pane { padding-top: 3px; }
+  .profile-modal .profile-section-title { letter-spacing: .12em; }
+  .profile-modal .modal-actions {
+    position: sticky;
+    bottom: -17px;
+    padding: 12px 0 2px;
+    background: linear-gradient(180deg, transparent, rgba(12,20,35,.96) 28%);
+  }
+  .profile-modal .p2p-diagnostics-card {
+    border: 1px solid rgba(131,166,255,.16);
+    border-radius: 15px;
+    background: linear-gradient(145deg, rgba(131,166,255,.075), rgba(97,223,195,.035));
+    padding: 14px;
+  }
+  .profile-modal .p2p-diagnostics-output {
+    border-radius: 10px;
+    line-height: 1.55;
+  }
+  .net-badge { transition: color .2s ease, background .2s ease, border-color .2s ease; }
+  button, .chat-item, .tab-btn, .gift-option { -webkit-user-select: none; user-select: none; }
+  @keyframes kob-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+  @media(max-width: 420px) {
+    .profile-modal-top {
+      top: -17px;
+      margin: -17px -17px 12px;
+      padding: 14px 14px 11px 17px;
+      border-radius: 19px 19px 0 0;
+    }
+    .profile-modal-close { width: 36px; height: 36px; flex-basis: 36px; }
+    .profile-modal .modal-actions { bottom: -17px; }
+  }
+  @media(prefers-reduced-motion: reduce) {
+    .messages { scroll-behavior: auto; }
+    .modal-backdrop.open { animation: none; }
+  }
+</style>
+
 </head>
 <body>
 
@@ -1897,7 +2017,7 @@
 <!-- Profile, gifts, devices and backup -->
 <div class="modal-backdrop" id="profileModal">
   <div class="modal profile-modal">
-    <h3>Твой профиль KOB</h3>
+    <div class="profile-modal-top"><h3>Твой профиль KOB</h3><button class="profile-modal-close" type="button" id="closeProfileModalBtn" aria-label="Закрыть настройки" title="Закрыть">×</button></div>
     <div class="tabs profile-tabs">
       <button class="tab-btn active" data-tab="tabProfile">Профиль</button>
       <button class="tab-btn" data-tab="tabPremium">💎 Premium</button>
@@ -2571,7 +2691,7 @@
         this.retryTimer = setTimeout(() => { this.retryTimer = null; }, delay);
         return;
       }
-      this.setBadge(`Нет связи с сервером (${reason}). Повтор через ${seconds} с`, false);
+      this.setBadge(`Сервер связи недоступен · ${reason} · повтор через ${seconds} с`, false);
       this.retryTimer = setTimeout(() => {
         this.retryTimer = null;
         const peer = this.peer;
@@ -4109,6 +4229,7 @@
     openModal('profileModal');
   }
 
+  document.getElementById('closeProfileModalBtn').addEventListener('click', () => closeModal('profileModal'));
   document.getElementById('profileBtn').addEventListener('click', () => openProfileModal('tabProfile'));
   document.getElementById('footerUserPill').addEventListener('click', () => openProfileModal('tabProfile'));
 
