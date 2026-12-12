@@ -3196,6 +3196,11 @@
             retryCall();
             return;
           }
+          if (type === 'peer-unavailable') {
+            // Отсутствующий слот собеседника не означает, что наш сервер сигнализации отключился.
+            if (peer.open) this.setBadge(`Онлайн (Устр. ${mySlot}/2)`, true);
+            return;
+          }
           if (type === 'unavailable-id') {
             this.setBadge('Ошибка: ID устройства уже занят', false);
             if (this.connectWatchdog) clearTimeout(this.connectWatchdog);
