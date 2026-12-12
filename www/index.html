@@ -2520,7 +2520,7 @@
         if (this.connectWatchdog) clearTimeout(this.connectWatchdog);
         this.connectWatchdog = setTimeout(() => {
           if (this.peer === peer && !peer.open && !peer.destroyed) {
-            this.setBadge(navigator.onLine === false ? 'Нет интернета — проверьте подключение' : 'Нет связи с сервером — повторяем подключение', false);
+            this.setBadge(navigator.onLine === false ? 'Нет интернета — проверьте подключение' : 'Нет интернета или сервер недоступен — повторяем', false);
             try { peer.destroy(); } catch {}
             this.peer = null;
             this.scheduleReconnect('тайм-аут сервера');
