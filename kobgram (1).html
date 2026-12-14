@@ -1041,6 +1041,31 @@
             }
         }
 
+    
+        /* Чаты без стеклянной прозрачности: фон-обои остаётся видимым за пределами сообщений. */
+        .messages-container {
+            background: transparent !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+        .message-bubble,
+        .msg-row.in .message-bubble {
+            background: #242424 !important;
+            opacity: 1 !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+        .msg-row.out .message-bubble {
+            background: #454545 !important;
+            opacity: 1 !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+        .chat-area {
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+
     </style>
 </head>
 <body>
@@ -1779,7 +1804,7 @@
     function getUserRank(username) {
         const user = String(username || '').replace(/^@/, '').toLowerCase();
         if (user === 'kobma') return 'dev';
-        if (user === 'danil' || user === 'serzh') return 'pre-dev';
+        if (user === 'danil' || user === 'serzh' || user === 'darya') return 'pre-dev';
         return '';
     }
 
