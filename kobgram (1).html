@@ -1042,7 +1042,46 @@
         }
 
     
-        /* Чаты без стеклянной прозрачности: фон-обои остаётся видимым за пределами сообщений. */
+        /* Полноценные непрозрачные тематические обои чата.
+           Цвет автоматически следует за выбранной пользователем темой через --theme-a/--theme-b. */
+        .chat-area {
+            background-color: color-mix(in srgb, var(--theme-a) 22%, #080a10) !important;
+            background-image:
+                radial-gradient(ellipse at 15% 12%, color-mix(in srgb, var(--theme-b) 20%, transparent), transparent 58%),
+                linear-gradient(145deg, color-mix(in srgb, var(--theme-a) 17%, #080a10), #080a10 82%) !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+        .messages-container {
+            background: transparent !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+        .chat-header,
+        .input-bar {
+            background: color-mix(in srgb, var(--theme-a) 25%, #101218) !important;
+            opacity: 1 !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+        .message-bubble,
+        .msg-row.in .message-bubble {
+            background: color-mix(in srgb, var(--theme-a) 24%, #171a22) !important;
+            border: 1px solid color-mix(in srgb, var(--theme-a) 28%, #343843) !important;
+            opacity: 1 !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+        .msg-row.out .message-bubble {
+            background: linear-gradient(135deg,
+                color-mix(in srgb, var(--theme-a) 82%, #242630),
+                color-mix(in srgb, var(--theme-b) 62%, #242630)) !important;
+            border: 1px solid color-mix(in srgb, var(--theme-a) 48%, #343843) !important;
+            color: #fff !important;
+            opacity: 1 !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
         .messages-container {
             background: transparent !important;
             backdrop-filter: none !important;
