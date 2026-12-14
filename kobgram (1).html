@@ -1042,65 +1042,46 @@
         }
 
     
-        /* Полноценные непрозрачные тематические обои чата.
-           Цвет автоматически следует за выбранной пользователем темой через --theme-a/--theme-b. */
-        .chat-area {
-            background-color: color-mix(in srgb, var(--theme-a) 22%, #080a10) !important;
-            background-image:
-                radial-gradient(ellipse at 15% 12%, color-mix(in srgb, var(--theme-b) 20%, transparent), transparent 58%),
-                linear-gradient(145deg, color-mix(in srgb, var(--theme-a) 17%, #080a10), #080a10 82%) !important;
+        /* Непрозрачные обои: фон задан и контейнеру чата, и области сообщений.
+           Используются обычные CSS-градиенты без color-mix для совместимости браузеров. */
+        .chat-area,
+        .active-chat-wrapper,
+        #messagesContainer {
+            background-color: #10131d !important;
+            background-image: linear-gradient(145deg, var(--theme-a, #9b8cff) 0%, #202333 42%, #10131d 100%) !important;
+            background-repeat: no-repeat !important;
+            background-size: cover !important;
+            background-attachment: local !important;
             backdrop-filter: none !important;
             -webkit-backdrop-filter: none !important;
         }
-        .messages-container {
-            background: transparent !important;
-            backdrop-filter: none !important;
-            -webkit-backdrop-filter: none !important;
+        .active-chat-wrapper { isolation: isolate; }
+        #messagesContainer {
+            flex: 1 1 auto;
+            min-height: 0;
+            opacity: 1 !important;
         }
         .chat-header,
         .input-bar {
-            background: color-mix(in srgb, var(--theme-a) 25%, #101218) !important;
+            background-color: #171b28 !important;
+            background-image: linear-gradient(100deg, var(--theme-a, #9b8cff), #171b28 72%) !important;
             opacity: 1 !important;
             backdrop-filter: none !important;
             -webkit-backdrop-filter: none !important;
         }
         .message-bubble,
         .msg-row.in .message-bubble {
-            background: color-mix(in srgb, var(--theme-a) 24%, #171a22) !important;
-            border: 1px solid color-mix(in srgb, var(--theme-a) 28%, #343843) !important;
+            background: #282d3b !important;
+            border: 1px solid #454b5c !important;
             opacity: 1 !important;
             backdrop-filter: none !important;
             -webkit-backdrop-filter: none !important;
         }
         .msg-row.out .message-bubble {
-            background: linear-gradient(135deg,
-                color-mix(in srgb, var(--theme-a) 82%, #242630),
-                color-mix(in srgb, var(--theme-b) 62%, #242630)) !important;
-            border: 1px solid color-mix(in srgb, var(--theme-a) 48%, #343843) !important;
+            background: linear-gradient(135deg, var(--theme-a, #9b8cff), var(--theme-b, #63d5e8)) !important;
+            border: 1px solid var(--theme-a, #9b8cff) !important;
             color: #fff !important;
             opacity: 1 !important;
-            backdrop-filter: none !important;
-            -webkit-backdrop-filter: none !important;
-        }
-        .messages-container {
-            background: transparent !important;
-            backdrop-filter: none !important;
-            -webkit-backdrop-filter: none !important;
-        }
-        .message-bubble,
-        .msg-row.in .message-bubble {
-            background: #242424 !important;
-            opacity: 1 !important;
-            backdrop-filter: none !important;
-            -webkit-backdrop-filter: none !important;
-        }
-        .msg-row.out .message-bubble {
-            background: #454545 !important;
-            opacity: 1 !important;
-            backdrop-filter: none !important;
-            -webkit-backdrop-filter: none !important;
-        }
-        .chat-area {
             backdrop-filter: none !important;
             -webkit-backdrop-filter: none !important;
         }
