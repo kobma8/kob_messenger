@@ -22,6 +22,9 @@ public class MainActivity extends Activity {
         window.getDecorView().setSystemUiVisibility(0);
         webView = new WebView(this);
         webView.setBackgroundColor(0xFF000000);
+        webView.setFocusable(true);
+        webView.setFocusableInTouchMode(true);
+        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -34,6 +37,7 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient());
         setContentView(webView);
+        webView.requestFocus(View.FOCUS_DOWN);
         if (savedInstanceState == null) {
             webView.loadUrl("file:///android_asset/index.html");
         } else {
