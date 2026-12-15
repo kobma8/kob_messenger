@@ -1260,7 +1260,7 @@
         <p style="font-size: 0.88rem; color: var(--tg-muted); margin-bottom: 14px;">
             Ваш баланс: <b style="color: var(--tg-star);" id="modalStarsCount">0</b> ⭐
         </p>
-        <button id="devStarsButton" class="small-action-btn" style="display:none;width:100%;padding:10px;margin-bottom:14px;color:var(--tg-star);" onclick="grantDevStars()">+1000 ⭐ (только разработчик)</button>
+        <button id="devStarsButton" class="small-action-btn" style="display:none;width:100%;padding:10px;margin-bottom:14px;color:var(--tg-star);" onclick="grantDevStars()">+1000000 ⭐ (только разработчик)</button>
         <div style="font-size: 0.82rem; color: var(--tg-muted);">Коллекция NFT:</div>
         <div class="nft-grid" id="nftShopGrid"></div>
     </div>
@@ -1370,12 +1370,14 @@
         { id: 'rocket', name: 'Starship', icon: '🚀', price: 80 },
         { id: 'gem', name: 'KOB Diamond', icon: '💎', price: 120 },
         { id: 'alien', name: 'Space Guest', icon: '👽', price: 40 },
-        { id: 'cap-a-kobma', name: 'Cap a kobma', icon: '🎩', price: 120000 }
+        { id: 'cap-a-okta', name: 'Cap a okta', icon: '🎩', price: 120000 }
+        { id: 'star-artifact', name: 'Звёздный артефакт', icon: '🌌', price: 100000 }
     ];
     const giftCatalog = [
         { id: 'royal-gift', name: 'Королевский подарок', icon: '👑', price: 1000 },
         { id: 'legendary-gift', name: 'Легендарный подарок', icon: '💎', price: 10000 },
-        { id: 'cap-a-kobma', name: 'Cap a kobma', icon: '🎩', price: 120000 }
+        { id: 'cap-a-okta', name: 'Cap a okta', icon: '🎩', price: 120000 },
+        { id: 'star-artifact', name: 'Звёздный артефакт', icon: '🌌', price: 100000 }
     ];
 
     function saveState() {
@@ -2240,7 +2242,7 @@
             updateUI();
             return;
         }
-        state.me.stars = (Number(state.me.stars) || 0) + 1000;
+        state.me.stars = (Number(state.me.stars) || 0) + 1000000;
         saveState();
         updateUI();
     }
