@@ -1096,7 +1096,7 @@
         <div class="tg-plane-logo">
             <svg width="38" height="38" viewBox="0 0 24 24" fill="white"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
         </div>
-        <div class="auth-title">Добро пожаловать в kobgram</div>
+        <div class="auth-title">Добро пожаловать в oktagram</div>
         <div class="auth-subtitle">Войдите в свой аккаунт или зарегистрируйтесь</div>
         <div class="auth-actions" id="authChoices">
             <button type="button" class="auth-choice primary" onclick="showAuthMode('login')">Вход</button>
@@ -1128,7 +1128,7 @@
 <!-- Главный экран в стиле Telegram -->
 <div class="app-container" id="appContainer">
     <aside class="sidebar">
-        <div class="sidebar-brand" aria-label="kobgram">kobgram</div>
+        <div class="sidebar-brand" aria-label="oktagram">oktagram</div>
         <div class="sidebar-top">
             <button class="menu-btn" onclick="toggleDrawer(true)" title="Меню">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
@@ -1201,7 +1201,7 @@
             <span>👤</span> <span>Мой профиль и синхронизация</span>
         </div>
         <div class="drawer-item" onclick="toggleDrawer(false); openModal('shopModal');">
-            <span>⭐</span> <span>kobgram Stars и NFT</span>
+            <span>⭐</span> <span>oktagram Stars и NFT</span>
         </div>
         <div class="drawer-item" onclick="toggleDrawer(false); switchRelayServer();">
             <span>🌐</span> <span>Сменить сервер связи</span>
@@ -1256,7 +1256,7 @@
 <div class="modal-overlay" id="shopModal" onclick="if(event.target===this) closeModal('shopModal')">
     <div class="modal-card">
         <button class="modal-close" onclick="closeModal('shopModal')">×</button>
-        <h3 style="margin-bottom: 6px;">kobgram Stars & NFT</h3>
+        <h3 style="margin-bottom: 6px;">oktagram Stars & NFT</h3>
         <p style="font-size: 0.88rem; color: var(--tg-muted); margin-bottom: 14px;">
             Ваш баланс: <b style="color: var(--tg-star);" id="modalStarsCount">0</b> ⭐
         </p>
@@ -1323,6 +1323,8 @@
 
     let currentBrokerIdx = 0;
     let mqttClient = null;
+    let relayFailoverTimer = null;
+    let relayConnectTimer = null;
     let peerLastSeen = {}; // username -> timestamp
     let presenceTimer = null;
 
@@ -1409,32 +1411,54 @@
         initCloudRelay(true);
     }
 
-    // Стабильное облачное WebSocket-соединение без NAT-блокировок и бесконечных циклов
+    // Ручное переключение брокеров: не оставляем MQTT-клиент бесконечно переподключаться к одному серверу.
+    function scheduleRelayFailover(client) {
+        if (!client || mqttClient !== client || relayFailoverTimer) return;
+        if (navigator.onLine === false) {
+            setNetStatus(false, 'Нет подключения к интернету');
+            return;
+        }
+        setNetStatus(false, 'Сервер недоступен, пробуем другой...');
+        relayFailoverTimer = setTimeout(() => {
+            relayFailoverTimer = null;
+            if (mqttClient !== client || (client && client.connected)) return;
+            try { client.end(true); } catch (e) {}
+            mqttClient = null;
+            currentBrokerIdx = (currentBrokerIdx + 1) % BROKERS.length;
+            initCloudRelay(true);
+        }, 1800);
+    }
+
     function initCloudRelay(forceRestart = false) {
         if (!state || !state.me || !state.me.username) return;
         if (typeof mqtt === 'undefined') {
-            setNetStatus(false, 'Нет библиотеки сети');
+            setNetStatus(false, 'Не загрузилась сетевая библиотека');
             return;
         }
-
+        if (navigator.onLine === false) {
+            setNetStatus(false, 'Нет подключения к интернету');
+            return;
+        }
         if (mqttClient && !forceRestart) return;
 
+        if (relayFailoverTimer) { clearTimeout(relayFailoverTimer); relayFailoverTimer = null; }
+        if (relayConnectTimer) { clearTimeout(relayConnectTimer); relayConnectTimer = null; }
         if (mqttClient) {
-            try { mqttClient.end(true); } catch (e) {}
+            const previous = mqttClient;
             mqttClient = null;
+            try { previous.end(true); } catch (e) {}
         }
 
         const broker = BROKERS[currentBrokerIdx];
         const myUser = state.me.username.toLowerCase();
-        const clientId = 'kob_' + myUser + '_' + Math.random().toString(36).slice(2, 8);
-
+        const clientId = 'okta_' + myUser + '_' + Math.random().toString(36).slice(2, 10);
         setNetStatus(false, `Подключение (${broker.name})...`);
 
-        mqttClient = mqtt.connect(broker.url, {
-            clientId: clientId,
+        const client = mqtt.connect(broker.url, {
+            clientId,
             clean: true,
-            connectTimeout: 8000,
-            reconnectPeriod: 4000,
+            connectTimeout: 9000,
+            reconnectPeriod: 0,
             keepalive: 25,
             will: {
                 topic: PRESENCE_PREFIX + myUser,
@@ -1443,39 +1467,39 @@
                 retain: true
             }
         });
+        mqttClient = client;
 
-        mqttClient.on('connect', () => {
+        relayConnectTimer = setTimeout(() => {
+            if (mqttClient === client && !client.connected) scheduleRelayFailover(client);
+        }, 10000);
+
+        client.on('connect', () => {
+            if (mqttClient !== client) return;
+            if (relayConnectTimer) { clearTimeout(relayConnectTimer); relayConnectTimer = null; }
+            if (relayFailoverTimer) { clearTimeout(relayFailoverTimer); relayFailoverTimer = null; }
             setNetStatus(true, `В сети (${broker.name})`);
-
-            // Подписываемся на свой входящий канал сообщений
-            mqttClient.subscribe(TOPIC_PREFIX + myUser, { qos: 1 });
-
-            // Публичный каталог пользователей и комнаты, к которым подключён аккаунт.
-            mqttClient.subscribe(DIRECTORY_PREFIX + '+');
+            client.subscribe(TOPIC_PREFIX + myUser, { qos: 1 });
+            client.subscribe(DIRECTORY_PREFIX + '+');
             state.chats.forEach(c => {
-                if (c.roomId) mqttClient.subscribe(ROOM_PREFIX + c.roomId);
-                else if (!c.isSaved) mqttClient.subscribe(PRESENCE_PREFIX + c.username.toLowerCase());
+                if (c.roomId) client.subscribe(ROOM_PREFIX + c.roomId);
+                else if (!c.isSaved) client.subscribe(PRESENCE_PREFIX + c.username.toLowerCase());
             });
             publishMyDirectory();
             publishMyPresence(true);
             flushAllPendingMessages();
         });
 
-        mqttClient.on('reconnect', () => {
-            setNetStatus(false, 'Восстановление связи...');
+        client.on('reconnect', () => {
+            if (mqttClient === client) setNetStatus(false, 'Повторное подключение...');
         });
-
-        mqttClient.on('offline', () => {
-            setNetStatus(false, 'Офлайн');
+        client.on('offline', () => {
+            if (mqttClient === client) scheduleRelayFailover(client);
         });
+        client.on('close', () => scheduleRelayFailover(client));
+        client.on('error', () => scheduleRelayFailover(client));
 
-        mqttClient.on('error', () => {
-            // Если текущий брокер недоступен — переключаемся на резервный
-            currentBrokerIdx = (currentBrokerIdx + 1) % BROKERS.length;
-            setTimeout(() => initCloudRelay(true), 2000);
-        });
-
-        mqttClient.on('message', (topic, payloadBuffer) => {
+        client.on('message', (topic, payloadBuffer) => {
+            if (mqttClient !== client) return;
             try {
                 const raw = payloadBuffer.toString();
                 const data = JSON.parse(raw);
@@ -1823,7 +1847,7 @@
     // Звания назначаются по username и не зависят от локально сохранённого профиля.
     function getUserRank(username) {
         const user = String(username || '').replace(/^@/, '').toLowerCase();
-        if (user === 'kobma') return 'dev';
+        if (user === 'okta') return 'dev';
         if (user === 'danil' || user === 'serzh' || user === 'darya') return 'pre-dev';
         return '';
     }
@@ -1837,7 +1861,7 @@
 
         document.getElementById('drawerName').textContent = state.me.nickname;
         document.getElementById('drawerUser').textContent = '@' + state.me.username;
-        const myRank = state.me.rank || getUserRank(state.me.username);
+        const myRank = getUserRank(state.me.username);
         document.getElementById('drawerRank').textContent = myRank ? 'Звание: ' + myRank : '';
         document.getElementById('drawerAvatar').textContent = (state.me.nickname || 'K').charAt(0).toUpperCase();
 
@@ -1854,7 +1878,7 @@
         if (activeChat && !activeChat.isSaved) {
             if (activeChat.roomId) {
                 document.getElementById('activeChatName').textContent = activeChat.nickname;
-                document.getElementById('activeChatUser').textContent = activeChat.roomType === 'channel' ? 'Канал · kobgram' : 'Группа · kobgram';
+                document.getElementById('activeChatUser').textContent = activeChat.roomType === 'channel' ? 'Канал · oktagram' : 'Группа · oktagram';
             } else {
             const online = isUserOnline(activeChat.username);
             document.getElementById('activeChatName').textContent = activeChat.nickname;
@@ -1966,7 +1990,7 @@
                 statusEl.textContent = 'облачное хранилище заметок';
                 statusEl.classList.remove('online');
             } else if (chat.roomId) {
-                document.getElementById('activeChatUser').textContent = chat.roomType === 'channel' ? 'Канал · kobgram' : 'Группа · kobgram';
+                document.getElementById('activeChatUser').textContent = chat.roomType === 'channel' ? 'Канал · oktagram' : 'Группа · oktagram';
                 av.textContent = chat.roomType === 'channel' ? '📢' : '👥';
                 if (mqttClient && mqttClient.connected) mqttClient.subscribe(ROOM_PREFIX + chat.roomId);
             } else if (mqttClient && mqttClient.connected) {
@@ -2115,7 +2139,7 @@
         const balance = Number(state.me.stars) || 0;
         if (!chat || chat.isSaved) return;
         if (!Number.isSafeInteger(amount) || amount <= 0) { alert('Введите целое количество звёзд больше нуля.'); return; }
-        if (amount > balance) { alert('Недостаточно kobgram Stars.'); return; }
+        if (amount > balance) { alert('Недостаточно oktagram Stars.'); return; }
         if (!mqttClient || !mqttClient.connected) { alert('Нет подключения к серверу связи. Звёзды пока не отправлены.'); return; }
 
         const transferId = 'stars_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
@@ -2161,7 +2185,7 @@
         const chat = state.chats.find(c => c.id === state.activeChatId);
         if (!gift || !chat || chat.isSaved) return;
         if ((Number(state.me.stars) || 0) < gift.price) {
-            alert('Недостаточно kobgram Stars для этого подарка.');
+            alert('Недостаточно oktagram Stars для этого подарка.');
             return;
         }
         state.me.stars -= gift.price;
@@ -2196,7 +2220,7 @@
         const item = nftCatalog.find(n => n.id === id);
         if (!item) return;
         if (state.me.stars < item.price) {
-            alert('Недостаточно kobgram Stars!');
+            alert('Недостаточно oktagram Stars!');
             return;
         }
         state.me.stars -= item.price;
@@ -2207,12 +2231,12 @@
 
     // Кнопка выдачи звёзд доступна только аккаунту с текущим username @kobma.
     function isKobgramDeveloper() {
-        return !!(state && state.me && String(state.me.username || '').replace(/^@/, '').toLowerCase() === 'kobma');
+        return !!(state && state.me && String(state.me.username || '').replace(/^@/, '').toLowerCase() === 'okta');
     }
 
     function grantDevStars() {
         if (!isKobgramDeveloper()) {
-            alert('Эта функция доступна только разработчику @kobma.');
+            alert('Эта функция доступна только разработчику @okta.');
             updateUI();
             return;
         }
@@ -2226,6 +2250,11 @@
         div.textContent = str;
         return div.innerHTML;
     }
+
+    window.addEventListener('online', () => {
+        if (state && state.me && (!mqttClient || !mqttClient.connected)) initCloudRelay(true);
+    });
+    window.addEventListener('offline', () => setNetStatus(false, 'Нет подключения к интернету'));
 
     window.addEventListener('beforeunload', () => {
         publishMyPresence(false);
